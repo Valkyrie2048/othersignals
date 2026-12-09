@@ -373,6 +373,7 @@ html { background: var(--ink); } body { position: relative; z-index: 0; }
 .wordmark { display: inline-flex; align-items: center; white-space: nowrap; }
 .wordmark .o-ring { width: 1.15em; height: 1.15em; margin-right: .42em; animation: none; }
 .hero .rule { display: block; width: min(13rem, 40vw); height: 1px; margin: 1.5rem 0 1.2rem; background: linear-gradient(90deg, transparent, var(--cyan), transparent); }
+.tagline > span { display: block; text-wrap: balance; }
 .hero .tagline { color: #f6f1e8; font-size: clamp(1.05rem, 2.1vw, 1.45rem); letter-spacing: .08em; margin: 0 0 1.7em; text-shadow: 0 1px 14px rgba(5, 10, 23, .9); }
 .hero .actions { justify-content: center; }
 .platform { margin: 1.5rem 0 0; font-size: .7rem; letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
@@ -434,3 +435,6 @@ main > .band { max-width: none; padding-inline: 0; position: relative; min-heigh
 
 .notfound { min-height: 60vh; display: grid; place-content: center; text-align: center; gap: 1rem; padding: 4rem 1.25rem; }
 .notfound .rings { width: 72px; height: 72px; margin: 0 auto; }
+
+.site-foot .share { font-size: .82rem; margin-top: .4rem; }
+.site-foot .share[hidden] { display: none; }
