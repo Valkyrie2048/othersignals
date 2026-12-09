@@ -356,7 +356,7 @@ html { background: var(--ink); } body { position: relative; z-index: 0; }
 .hero::after { background: linear-gradient(to top, var(--ink) 0%, rgba(5, 10, 23, .88) 22%, rgba(5, 10, 23, .35) 48%, transparent 70%), radial-gradient(120% 80% at 50% 110%, rgba(5, 10, 23, .9), transparent 60%); }
 .hero-text { text-align: center; display: grid; justify-items: center; padding-bottom: 4.6rem; }
 .hero .kicker { color: #d4dcec; letter-spacing: .32em; font-size: .7rem; margin-bottom: 1.4em; text-shadow: 0 1px 10px rgba(5, 10, 23, .9); }
-.hero h1 { font-size: clamp(2.1rem, 8.6vw, 6.4rem); font-weight: 400; letter-spacing: .26em; margin-right: -.26em; line-height: 1; text-shadow: 0 2px 30px rgba(5, 10, 23, .65); }
+.hero h1 { font-size: clamp(1.8rem, 6.3vw, 5.2rem); font-weight: 400; letter-spacing: .26em; margin-right: -.26em; line-height: 1; text-shadow: 0 2px 30px rgba(5, 10, 23, .65); }
 .hero h1 > span { display: inline-flex; align-items: center; }
 .hero h1 .gap { width: .42em; }
 .o-ring { width: .82em; height: .82em; margin-right: .26em; overflow: visible; fill: none; stroke: var(--amber); stroke-width: 3.1; filter: drop-shadow(0 0 .12em rgba(242, 165, 74, .95)) drop-shadow(0 0 .45em rgba(242, 140, 40, .6)); animation: glow 6s ease-in-out infinite; }

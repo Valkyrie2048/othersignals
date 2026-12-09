@@ -1,4 +1,4 @@
-// SIGNAL ONE: spoiler controls, canon search, type filters, copy link. No dependencies.
+// OTHER SIGNALS: spoiler controls, canon search, type filters, copy link. No dependencies.
 (function () {
   var KEY = 'signal-one-watched';
   var watched = 0;
