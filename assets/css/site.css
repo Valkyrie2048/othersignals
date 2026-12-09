@@ -208,7 +208,10 @@ a.pair:hover { border-color: rgba(242, 165, 74, .55); color: inherit; }
 .empty p { max-width: 34em; }
 
 .site-foot { border-top: 1px solid var(--line); padding: 2.5rem 1.25rem 3rem; display: grid; gap: 1rem; justify-items: center; text-align: center; color: var(--muted); font-size: .86rem; }
-.site-foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1.5rem; }
+.site-foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5rem; }
+/* Touch targets: text links that were 22px tall get a 44px hit area */
+.site-foot nav a, .brand { padding-block: .7rem; }
+.season-head > a { padding-block: .7rem; margin-block: -.7rem; }
 .site-foot a { text-decoration: none; }
 .site-foot p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
