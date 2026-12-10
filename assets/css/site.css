@@ -438,3 +438,9 @@ main > .band { max-width: none; padding-inline: 0; position: relative; min-heigh
 
 .site-foot .share { font-size: .82rem; margin-top: .4rem; }
 .site-foot .share[hidden] { display: none; }
+
+/* Dark scrollbars and controls; soft cross-fade between pages where the browser supports it */
+:root { color-scheme: dark; }
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
