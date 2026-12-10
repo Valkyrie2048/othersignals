@@ -452,3 +452,10 @@ main > .support { width: calc(100% - 2.5rem); max-width: var(--wrap); margin: 1r
 .support h2 { font-size: clamp(1.5rem, 3.4vw, 2.3rem); font-weight: 300; margin: .3em 0 0; text-wrap: balance; }
 .support > p:not(.kicker) { max-width: 30em; margin: .8em 0 1.5em; color: #dbe2ef; text-wrap: balance; }
 @media (max-width: 640px) { main > .support { padding: 2.4rem 1.2rem; } }
+.music a { color: inherit; }
+.press-copy { max-width: 44em; }
+.press .lede { margin-top: 0; }
+.press-eps { columns: 2; column-gap: 2.5rem; max-width: 44em; padding-left: 1.4em; list-style: decimal-leading-zero; color: var(--muted); }
+.press-eps li { padding: .25em 0; break-inside: avoid; } .press-eps a { color: var(--text); text-decoration: none; } .press-eps a:hover { color: var(--amber); }
+.press-list + .muted { margin-top: 1.2rem; font-size: .9rem; }
+@media (max-width: 600px) { .press-eps { columns: 1; } }
