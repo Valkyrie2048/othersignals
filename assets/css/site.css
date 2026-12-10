@@ -278,7 +278,7 @@ a.pair:hover { border-color: rgba(242, 165, 74, .55); color: inherit; }
 .ep-clips h2 { font-size: .8rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 0 0 1rem; }
 .ep-clips h3 { margin: 0 0 .3em; font-size: 1.05rem; font-weight: 500; }
 
-/* aboard: Elara and ORION */
+/* aboard: Elana and ORION */
 .aboard { padding-bottom: 3rem; }
 .aboard .kicker { margin: 0 0 .9em; }
 .pairing { display: grid; gap: 1rem; }
