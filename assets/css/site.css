@@ -444,3 +444,11 @@ main > .band { max-width: none; padding-inline: 0; position: relative; min-heigh
 @view-transition { navigation: auto; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }
+
+/* Patreon call to action on the home page */
+main > .support { width: calc(100% - 2.5rem); max-width: var(--wrap); margin: 1rem auto 3.5rem; padding: 3rem 1.5rem; border: 1px solid var(--line); border-radius: 4px; display: grid; justify-items: center; text-align: center; gap: .2rem; background: radial-gradient(ellipse at 50% 0, rgba(242, 140, 40, .12), transparent 62%); }
+.support .o-ring { width: 2.4rem; height: 2.4rem; margin: 0 0 1rem; font-size: 2.4rem; }
+.support .kicker { color: var(--amber); margin: 0; }
+.support h2 { font-size: clamp(1.5rem, 3.4vw, 2.3rem); font-weight: 300; margin: .3em 0 0; text-wrap: balance; }
+.support > p:not(.kicker) { max-width: 30em; margin: .8em 0 1.5em; color: #dbe2ef; text-wrap: balance; }
+@media (max-width: 640px) { main > .support { padding: 2.4rem 1.2rem; } }
