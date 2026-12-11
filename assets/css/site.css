@@ -582,3 +582,14 @@ main > .support { width: calc(100% - 2.5rem); max-width: var(--wrap); margin: 1r
 .pillars svg { width: 40px; height: 40px; display: block; margin-bottom: .9rem; }
 .pillars h3 { margin: 0 0 .45rem; font-weight: 500; font-size: .82rem; letter-spacing: .14em; text-transform: uppercase; }
 .pillars p { margin: 0; color: var(--muted); font-size: .93rem; line-height: 1.55; } .pillars p a { color: var(--text); }
+.pillars li.has-pic { padding: 0; overflow: hidden; }
+.pillars .pic { display: block; } .pillars .pic img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.pillars.square .pic img { aspect-ratio: 1 / 1; }
+.pillars .has-pic .p-text { padding: 1rem 1.2rem 1.2rem; }
+.pillars li > .spoiler { margin: 0; border: 0; height: 100%; min-height: 9rem; }
+@media (min-width: 1000px) { .pillars.square ul { grid-template-columns: repeat(5, 1fr); } }
+@media (min-width: 1000px) { .pillars.four ul { grid-template-columns: 1fr 1fr; } }
+.mark-lead .worn { margin: 0 0 0 auto; flex: none; width: 150px; text-align: center; }
+.mark-lead .worn img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; border: 1px solid var(--line); }
+.mark-lead .worn figcaption { font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-top: .4rem; }
+.mark-lead { max-width: none; } @media (max-width: 640px) { .mark-lead { flex-wrap: wrap; } .mark-lead .worn { margin: 0; } }
