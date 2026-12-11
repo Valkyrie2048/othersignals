@@ -489,3 +489,7 @@ main > .support { width: calc(100% - 2.5rem); max-width: var(--wrap); margin: 1r
 .tr-thumb { display: grid; place-items: center; aspect-ratio: 16 / 9; margin-bottom: .5rem; background: radial-gradient(ellipse at center, #101c38 0%, var(--ink) 75%); }
 .tr-thumb .rings { width: 34%; opacity: .45; }
 .tr-grid { align-items: start; }
+.item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.4rem; margin: 1rem 0 0; }
+.item-actions .share { min-height: 40px; font-size: .82rem; padding: .45em 1.1em; }
+.item-actions .share[hidden] { display: none; }
+.item-actions a { color: var(--muted); font-size: .92rem; }

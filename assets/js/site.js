@@ -162,19 +162,23 @@
   }
 
   // Share: the system share sheet where there is one, otherwise copy the link
-  var share = document.querySelector('[data-share]');
-  if (share && (navigator.share || (navigator.clipboard && navigator.clipboard.writeText))) {
+  var canShare = navigator.share || (navigator.clipboard && navigator.clipboard.writeText);
+  document.querySelectorAll('[data-share]').forEach(function (share) {
+    if (!canShare) return;
+    var label = share.textContent;
     share.hidden = false;
     share.addEventListener('click', function () {
       var c = document.querySelector('link[rel=canonical]');
-      var url = c ? c.href : location.href.split('#')[0];
-      if (navigator.share) { navigator.share({ title: document.title, url: url }).catch(function () {}); return; }
+      var to = share.getAttribute('data-share-url');
+      var url = to ? new URL(to, location.href).href : (c ? c.href : location.href.split('#')[0]);
+      var title = share.getAttribute('data-share-title') || document.title;
+      if (navigator.share) { navigator.share({ title: title, url: url }).catch(function () {}); return; }
       navigator.clipboard.writeText(url).then(function () {
         share.textContent = 'Link copied';
-        setTimeout(function () { share.textContent = 'Share this page'; }, 2200);
+        setTimeout(function () { share.textContent = label; }, 2200);
       });
     });
-  }
+  });
 
   applyWatched();
 
