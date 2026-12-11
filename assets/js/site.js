@@ -177,4 +177,9 @@
   }
 
   applyWatched();
+
+  // Background footage on title cards: hold on the still frame for visitors who ask for less motion.
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll('video.slate-bg').forEach(function (v) { v.removeAttribute('autoplay'); v.pause(); });
+  }
 })();
