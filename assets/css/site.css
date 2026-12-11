@@ -624,3 +624,18 @@ main > .support { width: calc(100% - 2.5rem); max-width: var(--wrap); margin: 1r
 .file footer { margin-top: 1.6rem; color: var(--muted); font-size: .82rem; } .file footer p { margin: .3rem 0; } .file footer em { color: var(--text); font-style: normal; }
 .entry-art.full img { aspect-ratio: 16 / 9; object-position: 50% 50%; }
 .entry-art figcaption { color: var(--muted); font-size: .82rem; margin-top: .6rem; }
+.sealed-box { display: flex; align-items: center; gap: .8rem; padding: .9rem 1rem; border: 1px dashed var(--line); color: var(--muted); font: .74rem var(--mono); letter-spacing: .04em; }
+.sealed-box .rings { width: 22px; height: 22px; flex: none; opacity: .7; }
+.pillars li > .sealed-box, .gallery li > .sealed-box { height: 100%; min-height: 9rem; border: 0; }
+.fnote { margin: 1.4rem 0 0; padding-left: 1rem; border-left: 2px solid var(--amber); color: var(--muted); font-size: .92rem; }
+.timeline.life .untold a { color: var(--cyan); font-style: normal; }
+.path-swipe { display: none; }
+@media (max-width: 700px) {
+  .life-path { -webkit-mask-image: linear-gradient(to right, #000 82%, transparent); mask-image: linear-gradient(to right, #000 82%, transparent); padding-right: 2rem; }
+  .path-swipe { display: inline; }
+  .file dl { grid-template-columns: 1fr; gap: .8rem; }
+  .fhead { flex-wrap: wrap; } .fhead .stamp { margin-left: 0; }
+  .file-list strong { padding-right: 0; margin-top: 1.6rem; }
+  .entries-f li { grid-template-columns: 2rem 1fr; }
+}
+.life-path .bands li { min-width: 0; } .life-path .bands .r0 span { display: none; }
