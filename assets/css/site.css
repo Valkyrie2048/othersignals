@@ -639,3 +639,27 @@ main > .support { width: calc(100% - 2.5rem); max-width: var(--wrap); margin: 1r
   .entries-f li { grid-template-columns: 2rem 1fr; }
 }
 .life-path .bands li { min-width: 0; } .life-path .bands .r0 span { display: none; }
+.about { max-width: 40em; margin: 2.2rem 0 .4rem; font-size: 1.08rem; line-height: 1.65; }
+.about p { margin: 0 0 1.1em; } .about p:first-child { font-size: 1.25rem; line-height: 1.5; color: var(--text); }
+.about p:last-child { color: var(--muted); border-left: 2px solid var(--amber); padding-left: 1rem; }
+.glance strong { overflow-wrap: anywhere; }
+.notify { max-width: var(--max, 72rem); margin: 0 auto; padding: 1.6rem clamp(1.2rem, 4vw, 2.5rem); text-align: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.notify p { margin: 0; } .notify-links { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; margin-top: .9rem !important; }
+.notify-links a { border: 1px solid var(--line); padding: .55rem 1.1rem; text-decoration: none; font-size: .9rem; min-height: 44px; display: inline-flex; align-items: center; }
+.notify-links a:hover { border-color: var(--amber); }
+.filetease { max-width: 44rem; margin: 3.5rem auto; padding: 0 clamp(1.2rem, 4vw, 2.5rem); }
+.filetease > a { display: block; text-decoration: none; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(20, 30, 58, .55), rgba(8, 13, 30, .7)); padding: clamp(1.2rem, 4vw, 2rem); }
+.filetease > a:hover { border-color: rgba(242, 165, 74, .55); color: inherit; }
+.ft-head { display: flex; align-items: center; gap: 1rem; padding-bottom: 1rem; margin-bottom: 1.2rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.ft-head .fmark { width: 40px; height: 40px; flex: none; } .ft-head p { margin: 0; }
+.ft-head .org { letter-spacing: .2em; text-transform: uppercase; font-size: .74rem; } .ft-head .kind { color: var(--muted); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; }
+.ft-head .stamp { margin-left: auto; }
+.filetease .fno { margin: 0 0 .8rem; } .filetease .redact { margin: 0 0 .7rem; display: grid; gap: .45rem; } .filetease .redact .bar { display: block; }
+.filetease .redact:first-of-type .bar { height: 1.5em; width: 58% !important; }
+.ft-line { margin: 1.3rem 0 0; color: var(--muted); } .ft-line em { color: var(--amber); font-style: normal; white-space: nowrap; }
+@media (max-width: 700px) {
+  .basis, .life-path .yr, .t-row .when, .kicker, .platform, .until, .fmeta, .glance span { font-size: max(.72rem, 11.5px); }
+  .step-more > summary { padding: .55rem 0; min-height: 40px; display: flex; align-items: center; }
+  .life-path .stops a { min-height: 44px; }
+  .dl a, .marks a { min-height: 40px; display: inline-flex; align-items: center; }
+}
