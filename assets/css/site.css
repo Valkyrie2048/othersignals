@@ -493,3 +493,15 @@ main > .support { width: calc(100% - 2.5rem); max-width: var(--wrap); margin: 1r
 .item-actions .share { min-height: 40px; font-size: .82rem; padding: .45em 1.1em; }
 .item-actions .share[hidden] { display: none; }
 .item-actions a { color: var(--muted); font-size: .92rem; }
+
+.timeline.life { padding-bottom: 2rem; }
+.timeline.life .t-row { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0 1.2rem; padding: 1.1rem 0; }
+.timeline.life .when { color: var(--amber); font-size: 1.05rem; letter-spacing: .06em; }
+.timeline.life .age { display: block; margin-top: .25em; color: var(--muted); font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; }
+.timeline.life h3 { font-size: 1.15rem; font-weight: 400; margin: 0 0 .35em; }
+.timeline.life p { margin: 0; max-width: 40em; color: #cfd7e6; }
+.timeline .note { color: var(--muted); font-size: .92rem; margin: 0 0 1.2rem; max-width: 44em; }
+@media (max-width: 600px) { .timeline.life .t-row { grid-template-columns: 1fr; gap: .3rem; } .timeline.life .age { display: inline; margin-left: .8em; } }
+.timeline.life .rank { display: block; color: var(--cyan); font-size: .68rem; letter-spacing: .22em; text-transform: uppercase; margin-bottom: .35em; }
+.timeline.life .untold { margin-top: .7em; color: var(--text); font-size: .95rem; font-style: italic; }
+.timeline.life .untold span { font-style: normal; margin-right: .6em; padding: .2em .6em; border: 1px solid rgba(242, 165, 74, .6); border-radius: 3px; color: var(--amber); font-size: .62rem; letter-spacing: .18em; text-transform: uppercase; }
