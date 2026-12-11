@@ -622,3 +622,5 @@ main > .support { width: calc(100% - 2.5rem); max-width: var(--wrap); margin: 1r
 .entries-f p { margin: .35rem 0 0; } .entries-f .sealed p { margin: 0; display: grid; gap: .45rem; } .entries-f .sealed .bar { display: block; }
 .until { display: block; margin-top: .6rem; font-size: .7rem; letter-spacing: .06em; color: var(--muted); }
 .file footer { margin-top: 1.6rem; color: var(--muted); font-size: .82rem; } .file footer p { margin: .3rem 0; } .file footer em { color: var(--text); font-style: normal; }
+.entry-art.full img { aspect-ratio: 16 / 9; object-position: 50% 50%; }
+.entry-art figcaption { color: var(--muted); font-size: .82rem; margin-top: .6rem; }
