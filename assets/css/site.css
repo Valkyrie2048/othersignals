@@ -459,3 +459,6 @@ main > .support { width: calc(100% - 2.5rem); max-width: var(--wrap); margin: 1r
 .press-eps li { padding: .25em 0; break-inside: avoid; } .press-eps a { color: var(--text); text-decoration: none; } .press-eps a:hover { color: var(--amber); }
 .press-list + .muted { margin-top: 1.2rem; font-size: .9rem; }
 @media (max-width: 600px) { .press-eps { columns: 1; } }
+.platform.what { color: #d4dcec; }
+.platform.sub { margin-top: .7rem; }
+.foot-greet { color: var(--amber); letter-spacing: .32em; font-size: .7rem; margin: 1.1rem 0 .6rem; }
