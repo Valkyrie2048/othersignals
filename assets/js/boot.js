@@ -18,7 +18,7 @@
   function size() {
     dpr = Math.min(2, devicePixelRatio || 1);
     W = cv.width = Math.max(1, Math.round(innerWidth * dpr)); H = cv.height = Math.max(1, Math.round(innerHeight * dpr));
-    snow.width = 192; snow.height = Math.max(1, Math.round(192 * H / W));
+    snow.width = 320; snow.height = Math.max(1, Math.round(320 * H / W));
   }
   function drawSnow(t) { // coarse noise scaled up without smoothing, a rolling bar and the odd tear, all fading with the tune
     const img = sctx.createImageData(snow.width, snow.height), d = img.data;
