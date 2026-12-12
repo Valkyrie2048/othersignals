@@ -1,108 +1,101 @@
-/* BOOT: the Survey acquiring the carrier, once per browser session, on arrival at the home page.
-   The page is already rendered underneath; this is an overlay the inline <head> script holds up (html.boot) so the hero never flashes first.
-   Sweep: scan, carrier, lock, frames, sync, the hex resolving into the title, the title, then a scan line wipes the overlay away
-   and the hero's own entrance plays. Any click, key, wheel or touch cuts to the reveal. Replay with #boot or ?boot.
-   The footer RX LOG is the Survey receiving; this is the Survey acquiring. Same palette, same instruments. Nothing here explains a mystery. */
+/* BOOT: an incoming transmission, once per browser session, on arrival at the home page.
+   Shaped on the Transmission teaser: a typed terminal over a trace, a glitch, then the receiving frame (HUD corners, snow,
+   a reticle of rings steadying as it tunes), a lock, and the title glitching in before a scan line wipes to the hero.
+   The page is already rendered underneath; the inline <head> script shows the overlay (html.boot) before boot.js runs so the
+   hero never flashes. Any click, key, wheel or touch cuts to the reveal. Replay with #boot or ?boot. Nothing here explains a mystery. */
 (() => {
   const root = document.documentElement, ob = document.querySelector('.ob');
   if (!ob || !root.classList.contains('boot')) { if (ob) ob.remove(); return; }
-  const SEEN = 'os-boot-v1';
+  try { sessionStorage.setItem('os-boot-v1', String(Date.now())); } catch (e) {}
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  try { sessionStorage.setItem(SEEN, String(Date.now())); } catch (e) {}
+  const cv = ob.querySelector('canvas'), ctx = cv.getContext('2d');
+  const term = ob.querySelector('.ob-term'), dec = ob.querySelector('.ob-dec'), tc = ob.querySelector('.ob-tc'), status = ob.querySelector('.ob-status');
+  const rnd = Math.random, pad = (n, w = 2) => String(Math.floor(n)).padStart(w, '0');
+  const snow = document.createElement('canvas'), sctx = snow.getContext('2d');
+  const stars = Array.from({ length: 140 }, () => [rnd(), rnd(), 0.3 + rnd() * 0.7]);
+  let phase = 'term', done = false, raf = 0, t0 = performance.now(), tune = 0, noise = 1, flare = 0, W = 0, H = 0, dpr = 1;
 
-  const cv = ob.querySelector('canvas'), ctx = cv.getContext('2d'), hex = ob.querySelector('.rx-hex'), rows = ob.querySelector('.rx-hs'), ph = ob.querySelector('.rx-phase');
-  const PLAIN = 'OTHER SIGNALS  SEASON ONE  NOT EVERY RELATIONSHIP BEGINS ON EARTH  SOME BEGIN WITH A SIGNAL  ';
-  const COL = { cold: '116,213,230', hot: '255,92,77' };
-  const pad = (n, w = 2) => String(Math.floor(n)).padStart(w, '0');
-  const rnd = Math.random, bins = 72, spec = new Float32Array(bins);
-  let phase = 'dial', t0 = performance.now(), resolve = 0, raf = 0, hexTimer = 0, done = false;
-
-  function size() { const r = cv.getBoundingClientRect(); cv.width = Math.max(1, Math.round(r.width * devicePixelRatio)); cv.height = Math.max(1, Math.round(r.height * devicePixelRatio)); }
-  function target(i, t) {
-    const x = i / bins; let v = 0.05 + rnd() * 0.05;
-    if (phase === 'dial') { const a = 0.2 + 0.08 * Math.sin(t / 420), b = 0.64 + 0.08 * Math.cos(t / 560); v += Math.exp(-((x - a) ** 2) / 0.0005) * 0.9 + Math.exp(-((x - b) ** 2) / 0.0005) * 0.75; }
-    else if (phase === 'scan') { const s = ((t / 1400) % 1); v += Math.exp(-((x - s) ** 2) / 0.002) * 0.9 + Math.exp(-((x - 0.55) ** 2) / 0.0004) * 0.5; }
-    else if (phase === 'train') v += (0.25 + 0.55 * Math.abs(Math.sin(x * 38 + t / 85))) * (x > 0.06 && x < 0.92 ? 1 : 0.15) * (0.45 + rnd() * 0.55);
-    else if (phase === 'sync') v += (i % 6 === 0 ? 0.82 : 0.07) * (x > 0.08 && x < 0.92 ? 1 : 0);
-    else if (phase === 'answer') v += Math.exp(-((x - 0.55) ** 2) / 0.0003) * (0.6 + 0.4 * Math.abs(Math.sin(t / 140)));
-    return Math.min(1, v);
+  function size() {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = cv.width = Math.max(1, Math.round(innerWidth * dpr)); H = cv.height = Math.max(1, Math.round(innerHeight * dpr));
+    snow.width = 192; snow.height = Math.max(1, Math.round(192 * H / W));
+  }
+  function drawSnow(t) { // coarse noise scaled up without smoothing, a rolling bar and the odd tear, all fading with the tune
+    const img = sctx.createImageData(snow.width, snow.height), d = img.data;
+    for (let i = 0; i < d.length; i += 4) { const v = rnd() * 255; d[i] = v * 0.8; d[i + 1] = v * 0.92; d[i + 2] = v; d[i + 3] = 255; }
+    sctx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 0.08 + 0.5 * noise;
+    ctx.drawImage(snow, 0, 0, W, H);
+    if (noise > 0.2 && rnd() < noise * 0.5) { const y = rnd() * H, h = (6 + rnd() * 40) * dpr, dx = (rnd() - 0.5) * W * 0.12 * noise; ctx.drawImage(cv, 0, y, W, h, dx, y, W, h); }
+    ctx.globalAlpha = 0.05 + 0.1 * noise;
+    const by = ((t / 2200) % 1) * (H + 200 * dpr) - 100 * dpr, g = ctx.createLinearGradient(0, by - 90 * dpr, 0, by + 90 * dpr);
+    g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, by - 90 * dpr, W, 180 * dpr);
+    ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true;
+  }
+  function drawStars(a) { ctx.fillStyle = 'rgba(214,232,240,' + a + ')'; for (const [x, y, s] of stars) ctx.fillRect(x * W, y * H, s * dpr, s * dpr); }
+  function drawReticle(t) { // rings that wobble while searching and settle as the tune climbs, over a faint crosshair
+    const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.3, wob = (1 - tune) * (1 - tune);
+    ctx.lineWidth = dpr;
+    ctx.strokeStyle = 'rgba(116,213,230,' + (0.08 + 0.1 * tune) + ')';
+    const jx = (rnd() - 0.5) * 30 * dpr * wob, jy = (rnd() - 0.5) * 30 * dpr * wob;
+    ctx.beginPath(); ctx.moveTo(0, cy + jy); ctx.lineTo(W, cy + jy); ctx.moveTo(cx + jx, 0); ctx.lineTo(cx + jx, H); ctx.stroke();
+    [[1, '116,213,230', 0.75], [0.64, '185,167,255', 0.55], [0.32, '116,213,230', 0.8]].forEach(([k, col, a], i) => {
+      const r = R * k * (1 + (rnd() - 0.5) * 0.18 * wob + 0.015 * Math.sin(t / 300 + i)), ox = (rnd() - 0.5) * 16 * dpr * wob;
+      ctx.lineWidth = (i === 1 ? 1.5 : 1) * dpr; ctx.strokeStyle = 'rgba(' + col + ',' + (a * (0.35 + 0.65 * tune)) + ')';
+      ctx.beginPath(); ctx.arc(cx + ox, cy, Math.max(1, r), 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 8 * dpr; ctx.strokeStyle = 'rgba(' + col + ',' + (0.06 * tune) + ')'; ctx.stroke();
+    });
+    const p = (2 + 10 * tune + 90 * flare) * dpr, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, p);
+    g.addColorStop(0, 'rgba(255,255,255,' + (0.3 + 0.7 * tune) + ')'); g.addColorStop(0.4, 'rgba(116,213,230,' + (0.25 * tune + 0.5 * flare) + ')'); g.addColorStop(1, 'rgba(116,213,230,0)');
+    ctx.fillStyle = g; ctx.fillRect(cx - p, cy - p, 2 * p, 2 * p);
+  }
+  function drawTrace(t) { // the teaser's oscilloscope line under the terminal: quiet, with bursts
+    const y0 = H * 0.66, amp = H * 0.07; ctx.lineWidth = dpr; ctx.strokeStyle = 'rgba(116,213,230,.85)'; ctx.beginPath();
+    for (let x = 0; x < W; x += 2 * dpr) {
+      const u = x / W, burst = Math.exp(-((u - ((t / 1600) % 1.2)) ** 2) / 0.004) * 1.6 + Math.exp(-((u - 0.1) ** 2) / 0.002) * 0.9;
+      const y = y0 + (Math.sin(u * 140 + t / 30) * 0.5 + (rnd() - 0.5)) * amp * (0.25 + burst);
+      x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke();
   }
   function draw(now) {
     if (done) return;
-    const t = now - t0, W = cv.width, H = cv.height, dpr = devicePixelRatio, col = phase === 'answer' ? COL.hot : COL.cold;
-    ctx.clearRect(0, 0, W, H);
-    const bw = W / bins, top = H * 0.6;
-    for (let i = 0; i < bins; i++) {
-      spec[i] += (target(i, t) - spec[i]) * (phase === 'sync' ? 0.08 : 0.35);
-      const h = spec[i] * top;
-      ctx.fillStyle = 'rgba(' + col + ',' + (0.22 + spec[i] * 0.7).toFixed(2) + ')';
-      ctx.fillRect(i * bw + dpr, top - h, Math.max(dpr, bw - 2 * dpr), h);
-    }
-    ctx.beginPath(); ctx.strokeStyle = 'rgba(' + col + ',.6)'; ctx.lineWidth = dpr;
-    const y0 = H * 0.83, amp = H * 0.1;
-    for (let x = 0; x < W; x += 2 * dpr) {
-      const u = x / W; let y = Math.sin(u * 60 + t / 45) * amp * (phase === 'dial' || phase === 'scan' ? 0.6 : 1);
-      if (phase === 'train') y += (rnd() - 0.5) * amp * 1.6;
-      if (phase === 'sync') y = Math.sign(Math.sin(u * 60 + t / 45)) * amp * 0.8;
-      if (phase === 'answer') y = Math.sin(u * 18 + t / 90) * amp * 1.1;
-      x ? ctx.lineTo(x, y0 + y) : ctx.moveTo(x, y0 + y);
-    }
-    ctx.stroke();
+    const t = now - t0;
+    ctx.globalAlpha = 1; ctx.fillStyle = '#04070d'; ctx.fillRect(0, 0, W, H);
+    if (phase === 'term') drawTrace(t);
+    else if (phase === 'tune' || phase === 'lock') { drawStars(0.9 * (1 - noise)); drawSnow(t); drawReticle(t); }
+    else drawStars(0.5);
     if (!reduced) raf = requestAnimationFrame(draw);
   }
-  function dump() {
-    if (done) return;
-    let html = '';
-    for (let r = 0; r < 5; r++) {
-      const base = r * 16; let bytes = '', text = '';
-      for (let c = 0; c < 16; c++) {
-        const n = base + c, ch = PLAIN[n % PLAIN.length], ok = n < resolve * 80;
-        const b = ok ? ch.charCodeAt(0) : Math.floor(rnd() * 256);
-        const hx = b.toString(16).toUpperCase().padStart(2, '0');
-        bytes += (ok ? '<i>' + hx + '</i>' : hx) + ' ';
-        text += ok ? (ch === ' ' ? '·' : ch) : '.';
-      }
-      html += '<span>' + (0x2189 * 16 + base).toString(16).toUpperCase() + '</span>  ' + bytes + ' ' + text + '\n';
-    }
-    hex.innerHTML = html;
-  }
-  function line(label, text, kind) {
-    const el = document.createElement('div'); el.className = 'rx-hr rx-' + (kind || 'sys');
-    const b = document.createElement('b'); b.textContent = label; const s = document.createElement('span'); s.textContent = text;
-    el.append(b, s); rows.appendChild(el); return el;
-  }
-  function set(el, text, kind) { if (!el) return; el.querySelector('span').textContent = text; if (kind) el.className = 'rx-hr rx-' + kind; }
-  function setPhase(p, label) { phase = p; ph.textContent = label || p; ob.dataset.phase = p; }
-  function count(el, total, ms) {
-    return new Promise((res) => {
-      if (reduced) { set(el, pad(total, 4) + ' / ' + pad(total, 4) + '  no loss'); resolve = 0.35; return res(); }
-      const start = performance.now();
-      (function step(now) {
-        if (done) return res();
-        const k = Math.min(1, (now - start) / ms), n = Math.floor(total * (k < 1 ? k * k * (3 - 2 * k) : 1));
-        set(el, pad(n, 4) + ' / ' + pad(total, 4) + (k < 1 ? '  ' + '▮'.repeat(Math.floor(k * 18)) + '▯'.repeat(18 - Math.floor(k * 18)) : '  no loss'));
-        resolve = k * 0.35;
-        k < 1 ? requestAnimationFrame(step) : res();
-      })(start);
-    });
-  }
-  const wait = (ms) => new Promise((r) => setTimeout(r, reduced ? Math.min(ms, 120) : ms));
-  const step = async (ms, fn) => { await wait(ms); if (!done) fn(); };
 
-  // the reveal: the scan line wipes the overlay, the hero's held entrance plays, the overlay leaves the document
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduced ? Math.min(ms, 100) : ms));
+  const step = async (ms, fn) => { await wait(ms); if (!done) fn(); };
+  const type = async (line, ms) => { // one terminal line typed in place
+    const el = document.createElement('span'); term.appendChild(el);
+    if (reduced) { el.textContent = line; return; }
+    const n = line.length, per = Math.max(12, ms / n);
+    for (let i = 1; i <= n && !done; i++) { el.textContent = line.slice(0, i); await wait(per); }
+  };
+  const ramp = (ms, fn) => new Promise((res) => { // a value driven from 0 to 1 over ms
+    if (reduced) { fn(1); return res(); }
+    const s = performance.now(); (function f(now) { if (done) return res(); const k = Math.min(1, (now - s) / ms); fn(k); k < 1 ? requestAnimationFrame(f) : res(); })(s);
+  });
+  const bar = (k) => '▮'.repeat(Math.round(k * 10)) + '▯'.repeat(10 - Math.round(k * 10));
+
   function reveal() {
     if (done) return; done = true;
-    cancelAnimationFrame(raf); clearInterval(hexTimer);
+    cancelAnimationFrame(raf);
     ['click', 'keydown', 'wheel', 'touchstart'].forEach((ev) => window.removeEventListener(ev, skip, true));
     ob.classList.add('ob-out');
     root.classList.remove('boot');
-    const end = () => { ob.remove(); };
+    const end = () => ob.remove();
     if (reduced) return setTimeout(end, 350);
     ob.addEventListener('animationend', (e) => { if (e.target === ob) end(); });
-    setTimeout(end, 1600); // in case animationend never arrives
+    setTimeout(end, 1600);
   }
   function skip(e) {
-    if (e.type === 'keydown' && (e.key === 'Tab' || e.key === 'Shift' || e.key === 'Meta' || e.key === 'Alt' || e.key === 'Control')) return;
+    if (e.type === 'keydown' && ['Tab', 'Shift', 'Meta', 'Alt', 'Control'].includes(e.key)) return;
     if (e.type === 'click' && e.target.closest && e.target.closest('.ob-skip')) e.preventDefault();
     reveal();
   }
@@ -112,24 +105,36 @@
     ['click', 'keydown', 'wheel', 'touchstart'].forEach((ev) => window.addEventListener(ev, skip, true));
     ob.hidden = false;
     const btn = ob.querySelector('.ob-skip'); if (btn) btn.focus({ preventScroll: true });
-    size(); draw(performance.now()); dump(); if (!reduced) hexTimer = setInterval(dump, 80);
-    addEventListener('resize', size);
+    size(); addEventListener('resize', size); draw(performance.now());
 
-    setPhase('scan', 'acquire');
-    const r1 = line('SCAN', 'L band  1200 to 1600 MHz  sweeping', 'sys');
-    await step(620, () => line('CARRIER', '1420.4 MHz  S 0.42  not a transmission  the sky', 'sys'));
-    await step(520, () => { set(r1, 'L band  1200 to 1600 MHz  swept'); line('CARRIER', '1250.0 MHz  S 0.71  Survey beacon', 'ok'); });
-    await step(460, () => { setPhase('train', 'lock'); line('LOCK', 'LBS/3  training', 'sys'); });
+    // the terminal
+    await type('> INCOMING TRANSMISSION', 320);
+    await type('> ORIGIN .......... UNKNOWN', 300);
+    await type('> CARRIER ......... 1318.5 Hz', 300);
+    await type('> SIGNAL STRENGTH   ' + bar(0.3), 180);
+    await type('> DECODING', 160);
     if (done) return;
-    const r2 = line('FRAMES', '0000 / 0128', 'sys');
-    await count(r2, 128, 900);
-    await step(140, () => { setPhase('sync', 'sync'); line('SYNC', 'locked  drift +0.0012 ms  clocks held', 'ok'); });
+    term.classList.add('ob-blink');
+    await step(420, () => { ob.classList.add('ob-glitch'); });
+    await step(260, () => { ob.classList.remove('ob-glitch'); ob.dataset.phase = phase = 'tune'; t0 = performance.now(); status.textContent = 'SEARCHING'; });
     if (done) return;
-    const t1 = performance.now(); // the dump resolves into plain text while the link holds
-    await new Promise((res) => (function f() { if (done) return res(); const k = reduced ? 1 : Math.min(1, (performance.now() - t1) / 800); resolve = 0.35 + 0.65 * k; k < 1 ? requestAnimationFrame(f) : res(); })());
-    await step(260, () => { setPhase('answer', 'source'); line('SOURCE', 'second carrier  direction unresolved  something answers', 'warn'); });
-    await step(900, () => { ob.classList.add('ob-title'); setPhase('answer', 'received'); });
-    await step(reduced ? 600 : 1500, reveal);
+
+    // the receiving frame: snow and a wobbling reticle, tuning in over two seconds
+    const T = 2100, s0 = performance.now();
+    await ramp(T, (k) => {
+      tune = k * k * (3 - 2 * k); noise = 1 - tune * 0.92;
+      const sec = (performance.now() - s0) / 1000; tc.textContent = 'T+' + pad(sec) + '.' + pad((sec % 1) * 100);
+      dec.textContent = 'DECODE ' + bar(k) + ' ' + pad(k * 100, 3) + '%';
+      if (k > 0.34 && status.textContent === 'SEARCHING') status.textContent = 'CARRIER FOUND';
+      if (k > 0.62 && status.textContent === 'CARRIER FOUND') status.textContent = 'DECODING';
+    });
+    await step(60, () => { ob.dataset.phase = phase = 'lock'; status.textContent = 'OTHER SIGNALS DETECTED'; ob.classList.add('ob-locked'); });
+    await ramp(500, (k) => { flare = k; noise = 0.08 * (1 - k); });
+    if (done) return;
+
+    // the title
+    await step(120, () => { ob.dataset.phase = phase = 'title'; ob.classList.add('ob-title'); });
+    await step(reduced ? 700 : 1500, reveal);
   }
   run();
 })();
