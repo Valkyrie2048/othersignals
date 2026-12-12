@@ -906,3 +906,42 @@ html:not(.js) .rm-board, html:not(.js) .rm-vote, html:not(.js) .rm-notify { disp
   .rm-phase > header { grid-template-columns: 1fr; gap: .3rem; }
   .rm-vote { grid-template-columns: 1fr; }
 }
+
+/* Credits and the Survey register */
+.cr .credits dd { max-width: 44em; }
+.cr-note { color: var(--muted); max-width: 44em; margin: 0 0 1.6rem; }
+.cr-tier { margin: 0 0 2.4rem; }
+.cr-tier > header { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 1.2rem; border-bottom: 1px solid var(--line); padding-bottom: .6rem; margin-bottom: 1rem; }
+.cr-tier h3 { margin: 0; font: 500 .8rem/1.4 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--cyan); }
+.cr-tier > header p { margin: 0; color: var(--muted); font-size: .95rem; }
+.cr-roll { list-style: none; margin: 0; padding: 0; columns: 3 14rem; column-gap: 2rem; }
+.cr-roll li { break-inside: avoid; display: flex; align-items: baseline; gap: .7rem; padding: .45em 0; border-bottom: 1px solid var(--line); font-size: 1.05rem; }
+.cr-roll a { text-decoration: none; color: var(--text); }
+.cr-roll a:hover { color: var(--amber); }
+.cr-no { margin-left: auto; font: .72rem var(--mono); letter-spacing: .06em; color: var(--muted); }
+.cr-empty { display: grid; justify-items: center; text-align: center; gap: 1rem; padding: 2.6rem 1rem 3rem; border: 1px solid var(--line); background: var(--deep); color: var(--muted); }
+.cr-empty .rings { width: 56px; height: 56px; }
+.cr-empty p { margin: 0; max-width: 34em; }
+.cr-join { border: 1px solid var(--line); background: var(--deep); padding: 1.6rem 1.5rem; margin: 2.6rem 0 1.6rem; }
+.cr-join h2 { margin: 0 0 .6rem; font-weight: 300; font-size: 1.5rem; letter-spacing: 0; text-transform: none; color: var(--text); }
+.cr-join p { color: #cfd7e6; max-width: 40em; margin: 0 0 1.1rem; }
+.cr-rules { list-style: none; margin: 0; padding: 0; font-size: .85rem; color: var(--muted); max-width: 44em; }
+.cr-rules li { padding: .35em 0; border-top: 1px solid var(--line); }
+.cr-person { padding-bottom: 4rem; display: grid; gap: 1.4rem; justify-items: start; }
+.cr-card-link { display: block; width: 100%; max-width: 900px; }
+.cr-card { width: 100%; height: auto; display: block; border: 1px solid var(--line); box-shadow: 0 30px 60px rgba(0, 0, 0, .45); }
+.cr-person .credits { width: 100%; max-width: 40em; }
+.cr-tip { margin: 1rem 0 0; font-size: .9rem; color: var(--muted); }
+.mk-tip { margin: .8rem 0 0; font-size: .9rem; }
+.mk-tip a { color: var(--muted); text-decoration-color: rgba(155, 168, 194, .5); }
+.mk-tip a:hover { color: var(--amber); }
+.cr-pips { display: inline-flex; gap: .45em; vertical-align: middle; margin-right: .6em; }
+.cr-pips i { width: .6em; height: .6em; border-radius: 50%; border: 1px solid rgba(155, 168, 194, .6); }
+.cr-pips i.on { background: var(--amber); border-color: var(--amber); }
+.cr-share { width: 100%; max-width: 40em; border: 1px solid var(--line); background: var(--deep); padding: 1.2rem 1.4rem; }
+.cr-share h2 { margin: 0 0 .4rem; font-size: .8rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.cr-share p { margin: 0 0 .9rem; font-size: .95rem; }
+.cr-share ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .6rem; }
+.cr-share a { display: inline-flex; align-items: center; min-height: 44px; padding: .5em 1.1em; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; font-size: .9rem; color: inherit; }
+.cr-share a:hover, .cr-share a:focus-visible { border-color: var(--amber); color: var(--amber); }
+@media (max-width: 640px) { .cr-tier > header { grid-template-columns: 1fr; gap: .3rem; } }
