@@ -41,7 +41,7 @@
     [4, (r) => [W(r, ['FARSIDE', 'LANTERN', 'TERN']), 'ANT  az ' + fix(r() * 360, 2) + '  el ' + fix(10 + r() * 70, 2) + '  track nominal']],
     [3, (r) => [W(r, ['FARSIDE', 'CAIRN', 'LANTERN']), 'HK  dewar ' + fix(3.9 + r() * .3, 2) + ' K  lna ok  tsys ' + fix(18 + r() * 9, 1) + ' K']],
     [3, (r) => ['CAIRN', 'RELAY  queue ' + Math.floor(r() * 7) + '  drop 0  public relay up']],
-    [2, (r) => ['TERN', 'POSITION  baseline ' + fix(38 + r() * 6, 1) + ' AU  master’s log updated']],
+    [2, (r) => ['TERN', 'POSITION  baseline ' + fix(baseline() + r() * .4, 1) + ' AU  master’s log updated']],
     [2, (r) => ['LANTERN', 'RX  1471.7  housekeeping burst  age 4h' + pad(r() * 60)]],
     [3, (r) => ['MARKER HILL', 'WATCH  receiver ' + (1 + Math.floor(r() * 6)) + '  first-year  ' + W(r, ['nothing to report', 'nothing to report', 'nothing to report', 'key practice 1365.2', 'write-up pending'])]],
     [2, (r) => { const a = Math.floor(r() * 3); return ['FARSIDE', 'HANDOVER  watch ' + 'ABC'[a] + ' to ' + 'ABC'[(a + 1 + Math.floor(r() * 2)) % 3] + '  nothing to report']; }],
@@ -61,11 +61,31 @@
     return [st, 'RX  ' + fix(s.f, 1) + ' MHz  carrier  S ' + fix(.2 + r() * .7, 2) + '  NO DECODE  not logged at this terminal', 'sig'];
   }
 
+  // ---------- the calendar: some things on the band move with the date, so a visitor who comes back sees them move ----------
+  const D0 = Date.UTC(2026, 11, 12); // the night the log went on the air
+  const dayN = () => Math.max(1, Math.floor((Date.now() - D0) / 86400000) + 1);
+  const baseline = () => 38 + dayN() * 0.05; // Tern, outbound: a little further every day
+  function threads() { // exchanges whose words depend on the day
+    const n = dayN(), missed = (n % 30) + 1, base = fix(baseline(), 1);
+    const firstYear = n <= 3
+      ? [['MARKER HILL/W1', 'Receiver 3, night ' + n + '. I have something at 1522.9.'], ['CAIRN/RK', 'Two voices?'], ['MARKER HILL/W1', 'Yes.'], ['CAIRN/RK', 'Everyone finds those on their first nights. Write up what you heard. Not what you think it was.']]
+      : n <= 10
+      ? [['MARKER HILL/W1', 'Receiver 3, night ' + n + '. The voices again. I wrote what I heard.'], ['CAIRN/RK', 'Good. What did you hear?'], ['MARKER HILL/W1', 'Two voices. No words I know.'], ['CAIRN/RK', 'That is a complete entry.']]
+      : n <= 30
+      ? [['MARKER HILL/W1', 'Receiver 3, night ' + n + '. Nothing to report.'], ['CAIRN/RK', 'Log it.'], ['MARKER HILL/W1', 'Is nothing allowed?'], ['CAIRN/RK', 'It is the lesson. Night ' + n + ' and you are learning it faster than I did.']]
+      : [['MARKER HILL/W1', 'Receiver 3, night ' + n + '. I ran the tape the other way on 1609.5.'], ['LANTERN/HD', 'And?'], ['MARKER HILL/W1', 'Still a steady hand.'], ['CAIRN/RK', 'Welcome to the Survey.']];
+    return [
+      firstYear,
+      [['CAIRN/RK', 'Observatory, Cairn. That is ' + missed + ' missed interval' + (missed > 1 ? 's' : '') + ' this month.'], ['OBSERVATORY', 'HK  nominal  interval late'], ['CAIRN/RK', 'Copied. It goes in the log.']],
+      [['TERN/MASTER', 'Cairn, Tern. Baseline ' + base + ' AU and holding.'], ['CAIRN/RK', 'Copied. Further every month.'], ['TERN/MASTER', 'That is the job.']],
+    ];
+  }
+
   // ---------- chatter: the people on the band ----------
   const CONV = [
     [['FARSIDE/OM', 'Cairn, you still carrying 1633.1?'], ['CAIRN/RK', 'Carrying. Groups of five, then it starts over.'], ['FARSIDE/OM', 'Log it unresolved.'], ['CAIRN/RK', 'It has been unresolved for eleven years.']],
     [['MARKER HILL/W1', 'Receiver 3, night watch. I have something at 1522.9.'], ['CAIRN/RK', 'Two voices?'], ['MARKER HILL/W1', 'Yes.'], ['CAIRN/RK', 'Everyone finds those on their first night. Write up what you heard. Not what you think it was.']],
-    [['TERN/MASTER', 'Cairn, Tern. Baseline extended to 41 AU. Holding.'], ['CAIRN/RK', 'Copied. Lantern, your side?'], ['LANTERN/HD', 'Lantern holding. Weather at 1688.8 again.'], ['CAIRN/RK', 'It is listed as weather.'], ['LANTERN/HD', 'I know what it is listed as.']],
+    [['TERN/MASTER', 'Cairn, Tern. Baseline extended. Holding.'], ['CAIRN/RK', 'Copied. Lantern, your side?'], ['LANTERN/HD', 'Lantern holding. Weather at 1688.8 again.'], ['CAIRN/RK', 'It is listed as weather.'], ['LANTERN/HD', 'I know what it is listed as.']],
     [['CAIRN/RK', 'Observatory, Cairn. Missed your interval.'], ['CAIRN/RK', 'Observatory, Cairn.'], ['OBSERVATORY', 'HK  nominal  interval late'], ['CAIRN/RK', 'Copied. Noted the delay.']],
     [['FARSIDE/OM', 'Who keeps the standing signal on the air?'], ['CAIRN/RK', 'Nobody I can find.'], ['FARSIDE/OM', 'Someone is paying for the power.'], ['CAIRN/RK', 'That is the part I cannot find.']],
     [['MARKER HILL/W1', 'Is it allowed to log nothing?'], ['CAIRN/RK', 'It is the lesson.']],
@@ -106,7 +126,7 @@
   const EPOCH = 50; // slots; each epoch carries one exchange and one sighting
   function epochPlan(E) {
     const r = seeded(E * 7919 + 11);
-    const conv = pick(r, CONV), s0 = 3 + Math.floor(r() * 16), gap = 2 + Math.floor(r() * 3);
+    const conv = r() < .35 ? pick(r, threads()) : pick(r, CONV), s0 = 3 + Math.floor(r() * 16), gap = 2 + Math.floor(r() * 3);
     const plan = {};
     conv.forEach(([who, text], i) => { plan[E * EPOCH + s0 + i * gap] = { who, text, kind: 'chat' }; });
     plan[E * EPOCH + 30 + Math.floor(r() * 18)] = { kind: 'sig' };
@@ -196,6 +216,8 @@
       riser() { noise({ g: .14, a: .6, f: 200, to: 5000, glide: 1.1, q: 1.2, hold: .35, r: .25 }); tone(110, { g: .07, to: 1760, glide: 1.1, a: .4, hold: .5, r: .2 }); },
       impact() { noise({ g: .3, a: .005, type: 'lowpass', f: 2200, to: 120, glide: .7, hold: .05, r: .7 }); tone(60, { g: .22, a: .005, to: 38, glide: .5, hold: .2, r: .5 }); if (bed) bed.set(.018, 2); if (hum) hum.set(.03, 2); },
       // the log
+      pips(n) { for (let i = 0; i < n; i++) tone(1046, { t: i * .11, g: .045, a: .004, hold: .05, r: .08 }); },
+      hush(on) { if (bed) bed.set(on ? .006 : .018, 1); if (hum) hum.set(on ? .012 : .03, 1); },
       tick(kind) {
         if (kind === 'chat') { tone(988, { g: .035, hold: .04, r: .12 }); tone(1319, { t: .07, g: .03, hold: .05, r: .15 }); }
         else if (kind === 'you') { tone(660, { g: .05, hold: .09, r: .15 }); tone(660, { t: .16, g: .05, hold: .09, r: .25 }); }
@@ -229,7 +251,11 @@
   }
   function emit(l) {
     if (!feed) return;
-    if (win && win.querySelector('.rx-win').dataset.stage === 'live') sfx.tick(l.kind);
+    if (win && win.querySelector('.rx-win').dataset.stage === 'live') {
+      const m = l.kind === 'ev' && /1633\.1\s+(\u00b7+)$/.exec(l.text);
+      if (m) sfx.pips(m[1].length); // the count, as pips
+      else { sfx.tick(l.kind); if (l.kind === 'ev' && /all stations\s+quiet/.test(l.text)) { sfx.hush(true); setTimeout(() => sfx.hush(false), 48000); } }
+    }
     feed.appendChild(row(l));
     while (feed.childElementCount > 220) feed.removeChild(feed.firstElementChild);
     if (follow) feed.scrollTop = feed.scrollHeight;
@@ -241,6 +267,10 @@
   function tick() {
     if (!win) return;
     const now = Date.now(), slot = Math.floor(now / SLOT);
+    if (slot - lastSlot > 20) { // the tab was away; a real terminal would have scrolled on without us
+      emit({ t: now, st: 'SYS', text: 'terminal idle  ' + Math.round((slot - lastSlot) * SLOT / 60000) + ' min  resuming from the last 2 min', kind: 'sys' });
+      pending = []; lastSlot = slot - 20;
+    }
     for (let k = lastSlot + 1; k <= slot + 1; k++) pending.push(...linesAt(k));
     lastSlot = Math.max(lastSlot, slot + 1);
     pending.sort((a, b) => a.t - b.t);
@@ -268,8 +298,10 @@
       else v = 0.05 + rnd() * 0.03;
       return Math.min(1, v);
     }
+    let frame = 0;
     function draw(now) {
       if (!alive()) return;
+      if (phase === 'live' && (frame++ & 1)) { raf = requestAnimationFrame(draw); return; } // the field needs half the frames once the log is up
       const t = now - t0, hot = phase === 'refused' || phase === 'breach', col = hot ? COL.hot : COL.cold;
       ctx.clearRect(0, 0, W, H);
       // stars, drifting toward the viewer
@@ -441,8 +473,18 @@
       { t, st: 'CAIRN', who: 'RK', text: 'Who is on the public relay?', kind: 'chat' },
       { t: t + 5000, st: 'SYS', text: 'visitor terminal  legacy path  not cleared  attached 1 min  session ' + opened, kind: 'you' },
       { t: t + 11000, st: 'CAIRN', who: 'RK', text: opened > 2 ? 'Same one as before. Leave it. Visitors welcome.' : 'Leave it. Visitors welcome.', kind: 'chat' },
+      // the night, for those who were not up for it
+      { t: t + 75000, st: 'LOGBOOK', text: 'entry held  03:33 UTC  TX 1297.3 unscheduled  return  source not in catalogue  basis: recorded', kind: 'ev' },
+      { t: t + 81000, st: 'FARSIDE', who: 'OM', text: 'Cairn, is the 03:33 entry still held?', kind: 'chat' },
+      { t: t + 86000, st: 'CAIRN', who: 'RK', text: 'Still held. Same as every night.', kind: 'chat' },
       { t: t + 165000, st: 'SYS', text: 'visitor terminal  attached 4 min  session recorded  review queued', kind: 'you' },
       { t: t + 172000, st: 'CAIRN', who: 'RK', text: 'Still there. Fine. Read what you like. It is all in the logbook anyway.', kind: 'chat' },
+      // why the old path is open: it is not an accident
+      { t: t + 405000, st: 'FARSIDE', who: 'OM', text: 'Did anyone ever close the old visitor path?', kind: 'chat' },
+      { t: t + 411000, st: 'CAIRN', who: 'RK', text: 'No.', kind: 'chat' },
+      { t: t + 416000, st: 'FARSIDE', who: 'OM', text: 'Why not?', kind: 'chat' },
+      { t: t + 423000, st: 'CAIRN', who: 'RK', text: 'This whole Survey was built by people listening to things they were not cleared for.', kind: 'chat' },
+      { t: t + 431000, st: 'CAIRN', who: 'RK', text: 'Leave it open.', kind: 'chat' },
     ];
     keyed = false;
   }
