@@ -153,7 +153,8 @@
   let ctx = null, master, analyser, staticG, on = false, starting = false, hold = 0, t0 = 0, wave = null, spec = null, used = false, drag = null, view = 'trace', speed = 1, rev = false;
   const ui = { strength: 0, clarity: 0, text: 'Desk off', got: false, hold: 0 };
   const tune = (v) => { T.f = Math.min(F1, Math.max(F0, Math.round(v * 100) / 100)); };
-  const turn = (v) => { T.pol = ((Math.round(v) % 180) + 180) % 180; };
+  const angleOut = root.querySelector('[data-angle]');
+  const turn = (v) => { T.pol = ((Math.round(v) % 180) + 180) % 180; if (angleOut) angleOut.textContent = String(T.pol).padStart(3, '0') + '\u00B0'; };
   // The recorder: a second way of looking (the waterfall) and a tape speed.
   const SPEEDS = { 1: '1×', 0.5: '½', 0.25: '¼', 0.125: '⅛' };
   const keys = () => root.querySelectorAll('.lba-keys [data-key]').forEach((b) => {
@@ -374,21 +375,26 @@
   }
 
   // ---------- the room ----------
-  const IMG = { w: 1672, h: 941 }, QUAD = [[464, 407], [1019, 388], [1028, 537], [476, 561]];
-  function project() { // homography from the canvas rectangle to the lit area's four corners in the photograph
-    const src = [[0, 0], [CW, 0], [CW, CH], [0, CH]], A = [], B = [];
-    for (let i = 0; i < 4; i++) { const [x, y] = src[i], [u, v] = QUAD[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y]); B.push(u, v); }
+  const IMG = { w: 1672, h: 941 }, QUAD = [[464, 407], [1019, 388], [1028, 537], [476, 561]], PAD = [[750, 699], [989, 661], [1140, 732], [877, 776]];
+  const face = root.querySelector('.lba-face');
+  function homography(w, h, quad) { // maps a w-by-h rectangle onto four corners in the photograph
+    const src = [[0, 0], [w, 0], [w, h], [0, h]], A = [], B = [];
+    for (let i = 0; i < 4; i++) { const [x, y] = src[i], [u, v] = quad[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y]); B.push(u, v); }
     for (let c = 0; c < 8; c++) {
       let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
       [A[c], A[p]] = [A[p], A[c]]; [B[c], B[p]] = [B[p], B[c]];
       for (let r = 0; r < 8; r++) if (r !== c) { const m = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= m * A[c][k]; B[r] -= m * B[c]; }
     }
-    const h = B.map((b, i) => b / A[i][i]);
-    el.scopeC.style.transform = `matrix3d(${h[0]},${h[3]},0,${h[6]},${h[1]},${h[4]},0,${h[7]},0,0,1,0,${h[2]},${h[5]},0,1)`;
+    const m = B.map((b, i) => b / A[i][i]);
+    return `matrix3d(${m[0]},${m[3]},0,${m[6]},${m[1]},${m[4]},0,${m[7]},0,0,1,0,${m[2]},${m[5]},0,1)`;
+  }
+  function project() { // the glass onto the lit area, the pad face onto the keypad
+    el.scopeC.style.transform = homography(CW, CH, QUAD);
+    if (face) face.style.transform = homography(400, 400, PAD);
   }
   function layout() {
     const narrow = root.clientWidth < 860; if (narrow !== flat) geom(narrow);
-    if (flat) { el.plate.style.transform = ''; el.plate.style.clipPath = ''; el.scopeC.style.transform = ''; return; }
+    if (flat) { el.plate.style.transform = ''; el.plate.style.clipPath = ''; el.scopeC.style.transform = ''; if (face) face.style.transform = ''; return; }
     project();
     const W = el.room.clientWidth, wide = W >= 860, H = wide ? el.room.clientHeight : W * 0.625, fx = wide ? [230, 1380, 200, 800] : [395, 1165, 330, 800];
     const s = Math.max(Math.min(W / (fx[1] - fx[0]), H / (fx[3] - fx[2])), W / IMG.w, H / IMG.h);

@@ -745,27 +745,25 @@ main > .support { position: relative; overflow: hidden; width: 100%; max-width: 
 .lba-lamp { left: 268px; top: 528px; width: 116px; height: 82px; background: radial-gradient(closest-side, rgba(255, 170, 70, .85), rgba(255, 150, 50, 0) 70%); mix-blend-mode: screen; animation: lba-wait 2.2s ease-in-out infinite; }
 @keyframes lba-wait { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
 .lba.on .lba-lamp { animation: none; opacity: .35; }
-.lba-pad-l { left: 735px; top: 640px; width: 210px; height: 150px; }
-.lba-pad-r { left: 945px; top: 640px; width: 210px; height: 150px; }
-.lba-touch { position: absolute; width: 150px; height: 90px; margin: -45px 0 0 -75px; pointer-events: none; opacity: 0; transition: opacity .25s; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(140, 230, 245, .75), rgba(116, 213, 230, 0)); }
+/* The pad: a square face projected onto the keypad in the photograph (js/array.js sets the matrix). Its four quarters are the
+   pad's four quarters: minus and plus in the far row, the label and the live angle in the near row. Light only, blended on. */
+.lba-face { position: absolute; left: 0; top: 0; width: 400px; height: 400px; transform-origin: 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px; box-sizing: border-box; opacity: 0; transition: opacity .9s; }
+.lba.on .lba-face { opacity: 1; }
+.lba-pad { position: relative; display: grid; grid-template-rows: 1fr 1fr; gap: 12px; }
+.lba-pad b, .lba-pad i { display: grid; place-items: center; border-radius: 16px; border: 3px solid rgba(255, 170, 70, .85); background: radial-gradient(120% 120% at 50% 40%, rgba(255, 150, 40, .42), rgba(255, 120, 20, .3)); color: #fff1dc; font: 600 150px/1 var(--mono); font-style: normal; text-shadow: 0 0 18px #ff9a3c, 0 0 4px #ffb060; box-shadow: 0 0 30px rgba(255, 150, 50, .55), inset 0 0 34px rgba(255, 150, 50, .35); transition: background .15s, color .15s; }
+.lba-pad i { font-size: 44px; letter-spacing: .22em; text-transform: uppercase; color: #ffe2b8; }
+.lba-pad-r i { letter-spacing: .08em; }
+.lba.on .lba-pad:hover b { background: rgba(255, 160, 60, .6); }
+.lba.on .lba-pad:active b { background: rgba(255, 190, 110, .85); color: #2a1300; text-shadow: none; }
+.lba[data-cue="pad"] .lba-pad b { animation: lba-wait 1.3s ease-in-out infinite; }
+.lba-touch { position: absolute; width: 150px; height: 90px; margin: -45px 0 0 -75px; pointer-events: none; opacity: 0; transition: opacity .25s; mix-blend-mode: screen; background: radial-gradient(closest-side, rgba(255, 190, 110, .75), rgba(255, 170, 80, 0)); }
 .lba-touch.show { opacity: 1; }
 .lba:not(.on) #lba-scope { cursor: pointer; }
-.lba-pad { display: grid; place-items: center; }
-.lba-pad::before { content: "\2212"; display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; border: 3px solid #7fe9f5; color: #d6fcff; font: 600 56px/1 var(--mono); background: rgba(80, 220, 235, .14); box-shadow: 0 0 16px rgba(90, 225, 240, .85), inset 0 0 14px rgba(90, 225, 240, .45); text-shadow: 0 0 10px #5fe0f0; transform: scaleY(.5) skewX(-16deg); opacity: 0; transition: opacity .8s, background .15s; }
-.lba-pad-r::before { content: "+"; }
-.lba-pad-l::before { margin-left: 30px; }
-.lba-pad-r::before { margin-right: 10px; }
-.lba.on .lba-pad::before { opacity: .92; }
-.lba.on .lba-pad:hover::before { background: rgba(80, 220, 235, .4); opacity: 1; }
-.lba.on .lba-pad:active::before { background: rgba(140, 240, 250, .8); color: #04222a; }
-.lba[data-cue="pad"] .lba-pad::before { animation: lba-wait 1.3s ease-in-out infinite; }
-.lba-padtag { position: absolute; left: 950px; top: 716px; transform: translate(-50%, -50%) scaleY(.5) skewX(-16deg); font: 600 15px var(--mono); font-style: normal; letter-spacing: .2em; text-transform: uppercase; color: #a8f3fb; text-shadow: 0 0 8px #5fe0f0; pointer-events: none; opacity: 0; transition: opacity .8s; }
-.lba.on .lba-padtag { opacity: .9; }
 .lba-shade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(2, 4, 9, .8) 100%), linear-gradient(180deg, rgba(2, 4, 9, .7) 0, transparent 20%, transparent 80%, rgba(2, 4, 9, .85) 100%); }
 .lba-title { position: absolute; left: clamp(1rem, 3vw, 2.5rem); top: 1.3rem; text-shadow: 0 2px 18px #000; pointer-events: none; }
 .lba-title .kicker { margin: 0; }
 .lba-title h1 { margin: .25rem 0 0; font-size: clamp(1.15rem, 2vw, 1.6rem); font-weight: 500; }
-.lba-cap { position: absolute; left: clamp(1rem, 3vw, 2.5rem); bottom: 1.6rem; width: min(26rem, 80vw); transform: translateY(8px); opacity: 0; transition: opacity .7s ease, transform .7s ease; pointer-events: none; text-shadow: 0 2px 14px #000, 0 0 30px #000; }
+.lba-cap { position: absolute; left: clamp(1rem, 3vw, 2.5rem); bottom: calc(1.6rem + 60px); width: min(26rem, 80vw); transform: translateY(8px); opacity: 0; transition: opacity .7s ease, transform .7s ease; pointer-events: none; text-shadow: 0 2px 14px #000, 0 0 30px #000; }
 .lba-cap.show { opacity: 1; transform: none; }
 .lba-cap span { font: 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--amber); }
 .lba-cap strong { display: block; font-size: 1.35rem; font-weight: 500; margin: .2rem 0; }
@@ -798,7 +796,7 @@ main > .support { position: relative; overflow: hidden; width: 100%; max-width: 
   /* Phones get their own instrument: a flat screen, a dial and proper buttons. No photograph. */
   .lba-room { height: auto; overflow: visible; display: flex; flex-direction: column; padding-bottom: 1.2rem; background: linear-gradient(180deg, #060a12, #020409); }
   .lba-plate { order: 2; position: relative; width: auto; height: auto; margin: .7rem .75rem 0; padding: 10px; border-radius: 16px; background: linear-gradient(180deg, #2b3039, #15181e); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 12px 30px rgba(0, 0, 0, .6); transform: none !important; clip-path: none !important; }
-  .lba-plate img, .lba-plate .lba-hot, .lba-padtag, .lba-touch, .lba-shade { display: none; }
+  .lba-plate img, .lba-face, .lba-touch, .lba-shade { display: none; }
   #lba-scope { position: static; display: block; width: 100%; height: auto; transform: none !important; mix-blend-mode: normal; filter: none; border-radius: 8px; background: radial-gradient(120% 100% at 50% 0, #0a1c25, #03080c); box-shadow: inset 0 0 26px rgba(0, 0, 0, .9); }
   .lba-title { order: 1; position: relative; left: auto; top: auto; padding: .9rem 1rem 0; } .lba-title .kicker { font-size: .6rem; } .lba-title h1 { font-size: 1.1rem; }
   .lba-desk { order: 3; display: grid; gap: .7rem; padding: .8rem .75rem 0; }
@@ -1224,10 +1222,12 @@ html.boot .ob[hidden] { display: block; } /* on screen from the first paint, bef
 .ob-sound[aria-pressed="true"] { color: var(--ob-acc); } .ob-sound[aria-pressed="true"]::before { background: currentColor; box-shadow: 0 0 8px currentColor; }
 .ob-sound:hover, .ob-sound:focus-visible { color: var(--ob-fg); outline: none; }
 /* the reveal */
-.ob-out { pointer-events: none; animation: ob-out .9s cubic-bezier(.3, .7, .3, 1) .1s both; }
+.ob-out { pointer-events: none; animation: ob-out 2.4s cubic-bezier(.4, .6, .3, 1) .35s both; } /* the wipe takes its time; a skip cuts quicker */
+.ob-out.ob-fast { animation-duration: .9s; animation-delay: .1s; }
 @keyframes ob-out { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(100% 0 0 0); } }
 .ob .rx-sweep { z-index: 4; }
-.ob-out .rx-sweep { animation: rx-sweep .9s cubic-bezier(.3, .7, .3, 1) .1s both; }
+.ob-out .rx-sweep { animation: rx-sweep 2.4s cubic-bezier(.4, .6, .3, 1) .35s both; }
+.ob-out.ob-fast .rx-sweep { animation-duration: .9s; animation-delay: .1s; }
 .ob-out::after { display: none; }
 @media (max-width: 640px) { .ob-live { right: auto; left: 1.2rem; top: 2.6rem; } .ob-sound { right: 4.6rem; } .ob-src { max-width: 55vw; white-space: normal; } }
 @media (prefers-reduced-motion: reduce) { .ob-out { opacity: 0; transition: opacity .3s ease; } }

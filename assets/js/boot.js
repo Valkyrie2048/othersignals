@@ -64,7 +64,7 @@
     return ac.resume().then(() => { sceneSound(); label(); return ac.state === 'running'; }, () => false);
   }
   function label() { if (!sndBtn) return; const on = ok(); sndBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); sndBtn.textContent = !soundOn ? 'Sound off' : on ? 'Sound on' : 'Tap for sound'; }
-  function stopAudio() { if (!ac) return; master.gain.setTargetAtTime(0.0001, now(), .25); setTimeout(() => { [bed, hum, modem, chord, pad2].forEach((h) => h && h.off(.1)); setTimeout(() => ac.close().catch(() => {}), 600); }, 900); }
+  function stopAudio(fast) { if (!ac) return; const tc = fast ? .25 : 1; master.gain.setTargetAtTime(0.0001, now(), tc); setTimeout(() => { [bed, hum, modem, chord, pad2].forEach((h) => h && h.off(.1)); setTimeout(() => ac.close().catch(() => {}), 600); }, tc * 4000); }
   if (sndBtn) {
     label();
     sndBtn.addEventListener('click', (e) => {
@@ -190,24 +190,24 @@
   const bar = (k) => '▮'.repeat(Math.round(k * 10)) + '▯'.repeat(10 - Math.round(k * 10));
   const enter = (p) => { ob.dataset.phase = phase = p; t0 = performance.now(); burstOn = false; sceneSound(); if (reduced) draw(t0); };
 
-  function reveal() {
+  function reveal(fast) {
     if (done) return; done = true;
     cancelAnimationFrame(raf);
     ['click', 'keydown', 'wheel', 'touchstart'].forEach((ev) => window.removeEventListener(ev, skip, true));
-    stopAudio();
+    stopAudio(fast);
     scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    ob.classList.add('ob-out');
+    ob.classList.add('ob-out'); if (fast) ob.classList.add('ob-fast');
     root.classList.remove('boot');
     const end = () => { ob.remove(); scrollTo({ top: 0, left: 0, behavior: 'instant' }); };
     if (reduced) return setTimeout(end, 350);
     ob.addEventListener('animationend', (e) => { if (e.target === ob) end(); });
-    setTimeout(end, 1600);
+    setTimeout(end, fast ? 1600 : 3400);
   }
   function skip(e) {
     if (e.target && e.target.closest && e.target.closest('.ob-sound')) return; // the sound toggle is not a skip
     if (e.type === 'keydown' && ['Tab', 'Shift', 'Meta', 'Alt', 'Control'].includes(e.key)) return;
     if (e.type === 'wheel' || (e.type === 'click' && e.target.closest && e.target.closest('.ob-skip'))) e.preventDefault();
-    reveal();
+    reveal(true);
   }
 
   async function run() {
@@ -252,7 +252,7 @@
       if (chord) { chord.off(.8); chord = null; }
       if (ok()) { pad2 = sustain((G) => [110, 165, 220.5].map((f, i) => { const o = ac.createOscillator(); o.frequency.value = f; const gg = ac.createGain(); gg.gain.value = i ? .5 : 1; o.connect(gg); gg.connect(G); return o; })); setTimeout(() => pad2 && pad2.set(.05, 1.2), 1300 * SLOW); }
     });
-    await step(reduced ? 800 : 1950, reveal);
+    await step(reduced ? 800 : 1950, () => reveal(false));
   }
   run();
 })();
