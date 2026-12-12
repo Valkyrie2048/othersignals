@@ -667,3 +667,20 @@ main > .support { width: calc(100% - 2.5rem); max-width: var(--wrap); margin: 1r
 /* a trailer that is not out yet is always shown diminished */
 .slate .slate-bg { opacity: .2; filter: grayscale(1); }
 .slate { background: #070b18; }
+.restricted { position: relative; margin-top: 1.5rem; }
+.restricted .file-list { margin-top: 0; opacity: .5; filter: saturate(.5); pointer-events: none; }
+.fcard { display: grid; gap: .55rem; padding: 1.4rem; border: 1px solid var(--line); background: var(--deep); min-height: 8rem; align-content: start; }
+.restricted .file-list .redact .bar { width: 62% !important; height: .8em; }
+.big-stamp { position: absolute; left: 50%; top: 50%; width: min(94%, 46rem); height: auto; transform: translate(-50%, -50%) rotate(-9deg); pointer-events: none; }
+  font: 700 clamp(2.4rem, 11vw, 7rem)/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; background: rgba(6, 9, 20, .35); box-shadow: 0 0 0 .05em rgba(216, 50, 42, .35) inset; opacity: .92; pointer-events: none; }
+.restricted + .page-note { margin-top: 1.4rem; }
+@media (max-width: 759px) { .restricted .file-list li:nth-child(n+4) { display: none; } .restricted .fcard { min-height: 0; padding: 1.1rem; } .file-list .fcard strong { margin-top: .2rem; } }
+.support-points { list-style: none; margin: 1.8rem auto 0; padding: 0; display: grid; gap: 1rem; max-width: 58rem; text-align: left; }
+@media (min-width: 760px) { .support-points { grid-template-columns: repeat(3, 1fr); } }
+.support-points li { border: 1px solid var(--line); padding: 1.1rem 1.2rem; display: grid; gap: .4rem; align-content: start; background: rgba(8, 13, 30, .45); }
+.support-points strong { font-weight: 500; letter-spacing: .04em; } .support-points span { color: var(--muted); font-size: .94rem; }
+.support-aim { margin: 1.6rem auto 1.6rem; max-width: 34em; color: var(--amber); }
+.file.hollow { text-align: center; padding-bottom: clamp(3rem, 10vw, 6rem); }
+.file.hollow .fhead { text-align: left; margin-bottom: clamp(2.5rem, 9vw, 5rem); }
+.clever { font-weight: 300; font-size: clamp(1.5rem, 5vw, 2.4rem); margin: 0 0 .5em; line-height: 1.25; }
+.clever.dim { color: var(--amber); font: .9rem var(--mono); letter-spacing: .2em; text-transform: uppercase; margin-top: 2rem; }
