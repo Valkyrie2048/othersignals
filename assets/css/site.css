@@ -808,39 +808,79 @@ main > .support { position: relative; overflow: hidden; width: 100%; max-width: 
   .lba-cap { order: 4; position: relative; left: auto; bottom: auto; width: auto; min-height: 8.5rem; padding: 1.1rem 1rem 0; }
 }
 
-/* RX LOG: the Survey's receiving log, behind the footer greeting (js/rxlog.js) */
+/* RX LOG: the Survey's receiving log, behind the footer greeting (js/rxlog.js).
+   A public terminal dials the relay (.rx-dial-on), is refused the console (.rx-refused), finds the old path (.rx-breach), and the log sweeps in (.rx-live). */
 .foot-greet button { all: unset; cursor: pointer; font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; border-bottom: 1px dotted currentColor; padding-bottom: 2px; transition: color .3s ease, border-color .3s ease; }
 .foot-greet button:hover, .foot-greet button:focus-visible { color: var(--text); border-bottom-style: solid; outline: none; }
 .rx-open, .rx-open body { overflow: hidden; }
-.rx { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(2, 4, 9, .84); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.rx-win { position: relative; width: min(880px, 100vw); height: min(82vh, 720px); display: grid; grid-template-rows: auto 1fr auto; background: #030609; color: #c9b893; border: 1px solid rgba(242, 165, 74, .35); box-shadow: 0 0 0 1px #000, 0 30px 90px #000, inset 0 0 140px rgba(242, 165, 74, .05); font: 12.5px/1.6 var(--mono); overflow: hidden; }
-.rx-win::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 3px); }
-.rx-head, .rx-foot { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; align-items: center; padding: .75rem 1rem; border-bottom: 1px solid rgba(242, 165, 74, .25); color: rgba(242, 165, 74, .8); letter-spacing: .14em; text-transform: uppercase; font-size: 10.5px; }
-.rx-foot { border-bottom: 0; border-top: 1px solid rgba(242, 165, 74, .25); color: var(--muted); }
-.rx-head strong { color: var(--amber); font-weight: 600; }
-.rx-clock { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--amber); }
-.rx-close { all: unset; cursor: pointer; color: var(--amber); border: 1px solid rgba(242, 165, 74, .45); padding: 0 .7rem; min-height: 32px; display: inline-flex; align-items: center; letter-spacing: .14em; text-transform: uppercase; font-size: 10.5px; }
-.rx-close:hover, .rx-close:focus-visible { background: rgba(242, 165, 74, .14); outline: none; }
-.rx-feed { overflow-y: auto; padding: .8rem 1rem 1.4rem; scrollbar-width: thin; scrollbar-color: rgba(242, 165, 74, .3) transparent; overscroll-behavior: contain; }
-.rx-feed:focus-visible { outline: 1px solid rgba(242, 165, 74, .5); outline-offset: -1px; }
+.rx { --rx-bg: #04070d; --rx-fg: #d4e4ea; --rx-dim: #5d7686; --rx-acc: #74d5e6; --rx-sig: #8ae9c5; --rx-ev: #b9a7ff; --rx-bad: #ff5c4d; --rx-line: rgba(116, 213, 230, .26);
+  position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: radial-gradient(60% 50% at 50% 50%, rgba(10, 22, 36, .7), rgba(2, 4, 9, .9)); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font: 12.5px/1.6 var(--mono); color: var(--rx-fg); }
+.rx-win { position: relative; width: min(920px, 100vw); height: min(82vh, 740px); background: var(--rx-bg); border: 1px solid var(--rx-line); box-shadow: 0 0 0 1px #000, 0 40px 120px #000, inset 0 0 160px rgba(116, 213, 230, .04); overflow: hidden; transition: width .8s cubic-bezier(.2, .8, .2, 1), height .8s cubic-bezier(.2, .8, .2, 1), border-color .5s ease, box-shadow .5s ease; }
+.rx-win::before { content: ""; position: absolute; inset: 6px; pointer-events: none; z-index: 3; /* corner brackets */
+  background: linear-gradient(var(--rx-acc), var(--rx-acc)) 0 0 / 18px 1px, linear-gradient(var(--rx-acc), var(--rx-acc)) 0 0 / 1px 18px, linear-gradient(var(--rx-acc), var(--rx-acc)) 100% 0 / 18px 1px, linear-gradient(var(--rx-acc), var(--rx-acc)) 100% 0 / 1px 18px,
+    linear-gradient(var(--rx-acc), var(--rx-acc)) 0 100% / 18px 1px, linear-gradient(var(--rx-acc), var(--rx-acc)) 0 100% / 1px 18px, linear-gradient(var(--rx-acc), var(--rx-acc)) 100% 100% / 18px 1px, linear-gradient(var(--rx-acc), var(--rx-acc)) 100% 100% / 1px 18px; background-repeat: no-repeat; opacity: .7; }
+.rx-win::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 3px), radial-gradient(120% 90% at 50% 0%, transparent 60%, rgba(0, 0, 0, .45)); }
+.rx-win.rx-dial-on { width: min(580px, 100vw); height: min(470px, 100dvh); }
+.rx-win.rx-refused { border-color: var(--rx-bad); box-shadow: 0 0 0 1px #000, 0 40px 120px #000, inset 0 0 160px rgba(255, 92, 77, .12); animation: rx-shake .4s steps(12) both; }
+.rx-win.rx-refused::before { background-color: transparent; filter: hue-rotate(160deg) saturate(2); }
+.rx-win.rx-breach { border-color: var(--rx-bad); }
+.rx-win.rx-breach .rx-dial { animation: rx-glitch .16s steps(2) infinite; }
+@keyframes rx-shake { 0%, 100% { transform: none; } 20% { transform: translate(-3px, 1px); } 40% { transform: translate(3px, -1px); } 60% { transform: translate(-2px, 0); } 80% { transform: translate(2px, 1px); } }
+@keyframes rx-glitch { 0% { clip-path: inset(0 0 62% 0); transform: translateX(-4px); text-shadow: 2px 0 var(--rx-bad), -2px 0 var(--rx-acc); } 50% { clip-path: inset(38% 0 0 0); transform: translateX(4px); text-shadow: -2px 0 var(--rx-bad), 2px 0 var(--rx-acc); } 100% { clip-path: inset(0 0 62% 0); transform: translateX(-4px); } }
+/* the dial panel */
+.rx-dial { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-rows: auto 96px auto 1fr; gap: .8rem; align-content: start; width: 100%; max-width: 580px; margin: 0 auto; padding: 1rem 1.2rem 1.1rem; transition: opacity .35s ease; }
+.rx-live .rx-dial { opacity: 0; pointer-events: none; }
+.rx-dial-head { display: flex; align-items: center; gap: 1rem; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--rx-dim); }
+.rx-phase { color: var(--rx-acc); margin-left: auto; display: inline-flex; align-items: center; gap: .6em; }
+.rx-phase::before { content: ""; width: 7px; height: 7px; background: currentColor; animation: rx-blink 1s steps(2) infinite; }
+.rx-dial[data-phase="refused"] .rx-phase, .rx-dial[data-phase="breach"] .rx-phase { color: var(--rx-bad); }
+@keyframes rx-blink { to { opacity: .15; } }
+.rx-dial canvas { display: block; width: 100%; height: 96px; border-bottom: 1px solid var(--rx-line); }
+.rx-hs { display: grid; gap: .1em; min-height: 9.6em; align-content: start; }
+.rx-hr { display: grid; grid-template-columns: 7.5em 1fr; gap: 0 1em; animation: rx-in .25s ease both; color: var(--rx-fg); }
+.rx-hr b { font-weight: 500; letter-spacing: .08em; color: var(--rx-dim); }
+.rx-hr span { white-space: pre-wrap; overflow-wrap: anywhere; }
+.rx-hr.rx-ok span { color: var(--rx-sig); }
+.rx-hr.rx-warn span { color: #ff9a8c; }
+.rx-hr.rx-bad span, .rx-hr.rx-bad b { color: var(--rx-bad); font-weight: 600; }
+.rx-hex { margin: 0; align-self: end; font: 10.5px/1.55 var(--mono); color: var(--rx-dim); white-space: pre; overflow: hidden; letter-spacing: .02em; }
+.rx-hex span { color: rgba(93, 118, 134, .55); } .rx-hex i { font-style: normal; color: var(--rx-acc); }
+.rx-dial[data-phase="refused"] .rx-hex { color: rgba(255, 92, 77, .55); }
+/* the sweep that reveals the terminal */
+.rx-sweep { position: absolute; left: 0; right: 0; top: 0; height: 2px; z-index: 4; pointer-events: none; opacity: 0; background: var(--rx-acc); box-shadow: 0 0 18px 4px rgba(116, 213, 230, .6), 0 -40px 60px 20px rgba(116, 213, 230, .12); }
+.rx-live .rx-sweep { animation: rx-sweep .9s cubic-bezier(.3, .7, .3, 1) .15s both; }
+@keyframes rx-sweep { 0% { top: 0; opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+/* the terminal */
+.rx-term { position: relative; height: 100%; display: grid; grid-template-rows: auto 1fr auto; opacity: 0; }
+.rx-live .rx-term { opacity: 1; animation: rx-reveal .9s cubic-bezier(.3, .7, .3, 1) .15s both; }
+@keyframes rx-reveal { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+.rx-head, .rx-foot { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; align-items: center; padding: .8rem 1.1rem; border-bottom: 1px solid var(--rx-line); color: var(--rx-dim); letter-spacing: .14em; text-transform: uppercase; font-size: 10.5px; background: linear-gradient(rgba(116, 213, 230, .05), transparent); }
+.rx-foot { border-bottom: 0; border-top: 1px solid var(--rx-line); background: linear-gradient(transparent, rgba(116, 213, 230, .04)); }
+.rx-head strong { color: var(--rx-acc); font-weight: 600; }
+.rx-clock { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--rx-fg); }
+.rx-close { all: unset; cursor: pointer; color: var(--rx-acc); border: 1px solid var(--rx-line); padding: 0 .7rem; min-height: 32px; display: inline-flex; align-items: center; letter-spacing: .14em; text-transform: uppercase; font-size: 10.5px; }
+.rx-close:hover, .rx-close:focus-visible { background: rgba(116, 213, 230, .12); border-color: var(--rx-acc); outline: none; }
+.rx-dial .rx-close { color: var(--rx-dim); }
+.rx-feed { position: relative; overflow-y: auto; padding: .8rem 1.1rem 1.4rem; scrollbar-width: thin; scrollbar-color: rgba(116, 213, 230, .3) transparent; overscroll-behavior: contain; }
+.rx-feed:focus-visible { outline: 1px solid var(--rx-acc); outline-offset: -1px; }
+.rx-term::before { content: ""; position: absolute; z-index: 1; right: 1.4rem; top: 4.6rem; width: min(260px, 42vw); aspect-ratio: 1600 / 573; background: url(../img/stamp-restricted.webp) center / contain no-repeat; opacity: .22; pointer-events: none; transform: rotate(-8deg); }
 .rx-l { display: grid; grid-template-columns: 6.4em 10.5em 1fr; gap: 0 1em; padding: .1em 0; animation: rx-in .25s ease both; }
-.rx-l time { color: rgba(201, 184, 147, .5); font-variant-numeric: tabular-nums; }
-.rx-l b { font-weight: 500; color: rgba(242, 165, 74, .7); letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rx-l span { white-space: pre-wrap; overflow-wrap: anywhere; }
-.rx-sys, .rx-sys b { color: rgba(155, 168, 194, .65); }
-.rx-chat span { color: #efe6d2; } .rx-chat b { color: var(--amber); }
-.rx-sig span { color: var(--amber); }
-.rx-ev, .rx-ev b, .rx-ev span, .rx-ev time { color: var(--cyan); }
-.rx-you span { color: var(--text); }
-.rx-warn, .rx-warn b, .rx-warn span { color: #e8705a; }
-.rx-flag { color: #e8705a; border: 1px solid rgba(232, 112, 90, .55); padding: .1rem .5rem; }
-.rx-win { transition: border-color 1.2s ease, box-shadow 1.2s ease; }
-.rx-win.rx-boot { border-color: rgba(232, 112, 90, .5); box-shadow: 0 0 0 1px #000, 0 30px 90px #000, inset 0 0 140px rgba(232, 112, 90, .06); }
-.rx-feed::before { content: ""; position: absolute; right: 1.2rem; top: 3.4rem; width: min(260px, 42vw); aspect-ratio: 1600 / 613; background: url(../img/stamp-restricted.webp) center / contain no-repeat; opacity: .12; pointer-events: none; transform: rotate(-8deg); }
-.rx-foot a { color: var(--amber); text-decoration: none; border-bottom: 1px dotted currentColor; padding-block: .5rem; }
+.rx-l time { color: var(--rx-dim); font-variant-numeric: tabular-nums; }
+.rx-l b { font-weight: 500; color: rgba(116, 213, 230, .75); letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rx-l span { white-space: pre-wrap; overflow-wrap: anywhere; color: rgba(212, 228, 234, .72); }
+.rx-sys, .rx-sys b, .rx-sys span { color: var(--rx-dim); }
+.rx-chat span { color: #f2f7f9; } .rx-chat b { color: var(--rx-acc); }
+.rx-sig span { color: var(--rx-sig); }
+.rx-ev, .rx-ev b, .rx-ev span, .rx-ev time { color: var(--rx-ev); }
+.rx-you span { color: #fff; background: rgba(116, 213, 230, .1); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.rx-warn, .rx-warn b, .rx-warn span { color: var(--rx-bad); }
+.rx-flag { color: var(--rx-bad); border: 1px solid rgba(255, 92, 77, .6); padding: .1rem .5rem; }
+.rx-foot a { color: var(--rx-acc); text-decoration: none; border-bottom: 1px dotted currentColor; padding-block: .5rem; }
 @keyframes rx-in { from { opacity: 0; transform: translateY(3px); } }
 @media (max-width: 720px) {
-  .rx-win { width: 100vw; height: 100dvh; border: 0; font-size: 11.5px; }
+  .rx-win, .rx-win.rx-dial-on { width: 100vw; height: 100dvh; border: 0; font-size: 11.5px; }
+  .rx-dial { grid-template-rows: auto 96px auto auto; align-content: center; padding-top: max(1rem, env(safe-area-inset-top)); }
+  .rx-hex { align-self: start; }
   .rx-l { grid-template-columns: 5.4em 1fr; }
   .rx-l span { grid-column: 1 / -1; }
   .rx-head, .rx-foot { padding: .7rem .8rem; gap: .25rem 1rem; }

@@ -132,7 +132,8 @@
   // ---------- the window ----------
   const clock = (ms) => { const d = new Date(ms); return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds()); };
   const stamp = (ms) => { const d = new Date(ms); return '2189-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + '  ' + clock(ms) + ' UTC'; };
-  let win = null, feed = null, timer = 0, seq = 0, lastSlot = 0, pending = [], opened = 0, you = [], follow = true, lastFocus = null;
+  const wait = (ms) => new Promise((res) => setTimeout(res, reduced ? 0 : ms));
+  let win = null, feed = null, dial = null, timer = 0, seq = 0, lastSlot = 0, pending = [], opened = 0, you = [], follow = true, lastFocus = null;
 
   function row(l) {
     const el = document.createElement('div');
@@ -163,71 +164,176 @@
     while (you.length && you[0].t <= now) emit(you.shift());
     const c = win.querySelector('.rx-clock'); if (c) c.textContent = stamp(now);
   }
-  function open() {
-    if (win) return;
-    try { opened = (parseInt(localStorage.getItem(OPENKEY) || '0', 10) || 0) + 1; localStorage.setItem(OPENKEY, String(opened)); } catch (e) { opened = 1; }
-    try { logged = JSON.parse(localStorage.getItem(LOGKEY)) || {}; } catch (e) {}
-    lastFocus = document.activeElement;
-    win = document.createElement('div');
-    win.className = 'rx'; win.setAttribute('role', 'dialog'); win.setAttribute('aria-modal', 'true'); win.setAttribute('aria-labelledby', 'rx-title');
-    win.innerHTML = '<div class="rx-win rx-boot">' +
-      '<div class="rx-head"><strong id="rx-title">Long Baseline Survey · RX LOG</strong><span>relay Cairn</span><span class="rx-flag">Restricted · terminal not cleared</span><span class="rx-clock"></span><button type="button" class="rx-close">Disconnect</button></div>' +
-      '<div class="rx-feed" tabindex="0" aria-label="The receiving log"></div>' +
-      '<div class="rx-foot"><span>Farside · Cairn · Tern · Lantern · Marker Hill · Observatory</span><span class="rx-decode">' + decodeNote() + '</span>' +
-      (DESK ? '<a href="' + DESK + '">Open the receiving desk</a>' : '') + '</div></div>';
-    feed = win.querySelector('.rx-feed');
-    document.body.appendChild(win);
-    document.documentElement.classList.add('rx-open');
-    win.querySelector('.rx-close').addEventListener('click', close);
-    win.addEventListener('click', (e) => { if (e.target === win) close(); });
-    win.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
-      if (e.key !== 'Tab') return;
-      const f = [...win.querySelectorAll('button, a, [tabindex="0"]')], i = f.indexOf(document.activeElement);
-      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
-    });
-    feed.addEventListener('scroll', () => { follow = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40; });
-    follow = true;
-    win.querySelector('.rx-close').focus();
 
-    // access: the terminal asks for the operator console, is refused, and finds an old path into the log that nobody closed
-    const now = Date.now(), sid = ++seq; // timers from this session stop mattering once it is disconnected
-    const boot = [
-      [0, 'LONG BASELINE SURVEY  relay Cairn  operator console'],
-      [260, 'credential  none  terminal reads as VISITOR'],
-      [260, 'route  public site \u2192 operator console  checking'],
-      [1100, 'route  public site \u2192 operator console  NOT PERMITTED', 'warn'],
-      [420, 'route  public site \u2192 RX LOG  legacy path  never closed  open', 'warn'],
-      [700, 'this terminal is not cleared for the receiving log', 'warn'],
-      [420, 'access on legacy path  READ ONLY  session recorded', 'warn'],
-      [500, 'stream open  backfill ' + Math.round(BACKFILL * SLOT / 60000) + ' min'],
-    ];
-    let at = 0; const times = boot.map(([d]) => (at += reduced ? 0 : d));
-    boot.forEach(([, text, kind], i) => setTimeout(() => sid === seq && emit({ t: Date.now(), st: 'SYS', text, kind: kind || 'sys' }), times[i]));
-    setTimeout(() => {
-      if (sid !== seq) return;
-      const w = win && win.querySelector('.rx-win'); if (w) w.classList.remove('rx-boot');
-      const slot = Math.floor(Date.now() / SLOT), back = [];
-      for (let k = slot - BACKFILL; k <= slot; k++) back.push(...linesAt(k));
-      back.sort((a, b) => a.t - b.t);
-      const old = back.filter((l) => l.t <= Date.now());
-      pending = back.filter((l) => l.t > Date.now());
-      lastSlot = slot;
-      old.forEach((l, i) => setTimeout(() => sid === seq && emit(l), reduced ? 0 : i * 22));
-      setTimeout(() => { if (sid === seq) timer = setInterval(tick, 250); }, reduced ? 0 : old.length * 22);
-    }, times[times.length - 1] + 300);
+  // ---------- the dialer: what the visitor watches while a public terminal calls the relay ----------
+  // A spectrum and a trace on a canvas, a column of handshake rows, and a hex dump that slowly resolves into plain text.
+  const PLAIN = 'LONG BASELINE SURVEY  RX LOG  RELAY CAIRN  LEGACY PATH  READ ONLY  TERMINAL NOT CLEARED  SESSION RECORDED  ';
+  const COL = { cold: '116,213,230', hot: '255,92,77' };
+  function dialer(root, sid) {
+    const cv = root.querySelector('canvas'), ctx = cv.getContext('2d'), hex = root.querySelector('.rx-hex'), rows = root.querySelector('.rx-hs'), ph = root.querySelector('.rx-phase');
+    const alive = () => sid === seq;
+    let phase = 'dial', t0 = performance.now(), resolve = 0, raf = 0, hexTimer = 0;
+    const rnd = Math.random, bins = 72, spec = new Float32Array(bins);
+    function size() { const r = cv.getBoundingClientRect(); cv.width = Math.max(1, Math.round(r.width * devicePixelRatio)); cv.height = Math.max(1, Math.round(r.height * devicePixelRatio)); }
+    function target(i, t) { // where each bin wants to be, by phase
+      const x = i / bins; let v = 0.05 + rnd() * 0.05;
+      if (phase === 'dial') { const a = 0.2 + 0.08 * Math.sin(t / 420), b = 0.64 + 0.08 * Math.cos(t / 560); v += Math.exp(-((x - a) ** 2) / 0.0005) * 0.9 + Math.exp(-((x - b) ** 2) / 0.0005) * 0.75; }
+      else if (phase === 'train') v += (0.25 + 0.55 * Math.abs(Math.sin(x * 38 + t / 85))) * (x > 0.06 && x < 0.92 ? 1 : 0.15) * (0.45 + rnd() * 0.55);
+      else if (phase === 'sync') v += (i % 6 === 0 ? 0.82 : 0.07) * (x > 0.08 && x < 0.92 ? 1 : 0);
+      else if (phase === 'refused') v = 0.03 + rnd() * 0.02;
+      else if (phase === 'breach') v += rnd() * (0.25 + 0.75 * Math.abs(Math.sin(t / 55)));
+      return Math.min(1, v);
+    }
+    function draw(now) {
+      if (!alive()) return;
+      const t = now - t0, W = cv.width, H = cv.height, dpr = devicePixelRatio, col = phase === 'refused' || phase === 'breach' ? COL.hot : COL.cold;
+      ctx.clearRect(0, 0, W, H);
+      const bw = W / bins, top = H * 0.6;
+      for (let i = 0; i < bins; i++) {
+        spec[i] += (target(i, t) - spec[i]) * (phase === 'sync' ? 0.08 : 0.35);
+        const h = spec[i] * top;
+        ctx.fillStyle = 'rgba(' + col + ',' + (0.22 + spec[i] * 0.7).toFixed(2) + ')';
+        ctx.fillRect(i * bw + dpr, top - h, Math.max(dpr, bw - 2 * dpr), h);
+      }
+      ctx.beginPath(); ctx.strokeStyle = 'rgba(' + col + ',.6)'; ctx.lineWidth = dpr;
+      const y0 = H * 0.83, amp = H * 0.1;
+      for (let x = 0; x < W; x += 2 * dpr) {
+        const u = x / W; let y = Math.sin(u * 60 + t / 45) * amp * (phase === 'dial' ? 0.6 : 1);
+        if (phase === 'train' || phase === 'breach') y += (rnd() - 0.5) * amp * 1.6;
+        if (phase === 'sync') y = Math.sign(Math.sin(u * 60 + t / 45)) * amp * 0.8;
+        if (phase === 'refused') y = (rnd() - 0.5) * amp * 0.15;
+        x ? ctx.lineTo(x, y0 + y) : ctx.moveTo(x, y0 + y);
+      }
+      ctx.stroke();
+      if (!reduced) raf = requestAnimationFrame(draw);
+    }
+    function dump() { // five rows of sixteen bytes; the plain text shows through as far as the link has resolved
+      if (!alive()) return;
+      let html = '';
+      for (let r = 0; r < 5; r++) {
+        const base = r * 16; let bytes = '', text = '';
+        for (let c = 0; c < 16; c++) {
+          const n = base + c, ch = PLAIN[n % PLAIN.length], ok = n < resolve * 80 && phase !== 'refused';
+          const b = ok ? ch.charCodeAt(0) : Math.floor(rnd() * 256);
+          const hx = b.toString(16).toUpperCase().padStart(2, '0');
+          bytes += (ok ? '<i>' + hx + '</i>' : hx) + ' ';
+          text += ok ? (ch === ' ' ? '·' : ch) : (phase === 'refused' ? '-' : '.');
+        }
+        html += '<span>' + (0x4a20 + base).toString(16).toUpperCase() + '</span>  ' + bytes + ' ' + text + '\n';
+      }
+      hex.innerHTML = html;
+    }
+    const api = {
+      line(label, text, kind) {
+        const el = document.createElement('div'); el.className = 'rx-hr rx-' + (kind || 'sys');
+        const b = document.createElement('b'); b.textContent = label; const s = document.createElement('span'); s.textContent = text;
+        el.append(b, s); rows.appendChild(el); return el;
+      },
+      set(el, text, kind) { if (!el) return; el.querySelector('span').textContent = text; if (kind) el.className = 'rx-hr rx-' + kind; },
+      phase(p, label) { phase = p; ph.textContent = label || p; root.dataset.phase = p; },
+      resolve(v) { resolve = v; },
+      count(el, total, ms) { // frames arriving, counted up in place
+        return new Promise((res) => {
+          if (reduced) { api.set(el, pad(total, 4) + ' / ' + pad(total, 4)); return res(); }
+          const start = performance.now();
+          (function step(now) {
+            if (!alive()) return res();
+            const k = Math.min(1, (now - start) / ms), n = Math.floor(total * (k < 1 ? k * k * (3 - 2 * k) : 1));
+            api.set(el, pad(n, 4) + ' / ' + pad(total, 4) + (k < 1 ? '  ' + '▮'.repeat(Math.floor(k * 18)) + '▯'.repeat(18 - Math.floor(k * 18)) : '  no loss'));
+            api.resolve(k * 0.35);
+            k < 1 ? requestAnimationFrame(step) : res();
+          })(start);
+        });
+      },
+      start() { size(); draw(performance.now()); dump(); if (!reduced) hexTimer = setInterval(dump, 80); },
+      stop() { cancelAnimationFrame(raf); clearInterval(hexTimer); },
+    };
+    return api;
+  }
 
+  // ---------- the terminal going live ----------
+  function live(sid) {
+    if (sid !== seq || !win) return;
+    emit({ t: Date.now(), st: 'SYS', text: 'session attached  legacy path  READ ONLY  recorded  backfill ' + Math.round(BACKFILL * SLOT / 60000) + ' min', kind: 'warn' });
+    const slot = Math.floor(Date.now() / SLOT), back = [];
+    for (let k = slot - BACKFILL; k <= slot; k++) back.push(...linesAt(k));
+    back.sort((a, b) => a.t - b.t);
+    const old = back.filter((l) => l.t <= Date.now());
+    pending = back.filter((l) => l.t > Date.now());
+    lastSlot = slot;
+    old.forEach((l, i) => setTimeout(() => sid === seq && emit(l), reduced ? 0 : i * 18));
+    setTimeout(() => { if (sid === seq) timer = setInterval(tick, 250); }, reduced ? 0 : old.length * 18);
+    const b = win.querySelector('.rx-term .rx-close'); if (b) b.focus();
     // after a while the relay notices the terminal; it is the one thing a log can do that a film cannot
-    const t = now + 75000;
+    const t = Date.now() + 75000;
     you = [
       { t, st: 'CAIRN', who: 'RK', text: 'Who is on the public relay?', kind: 'chat' },
       { t: t + 5000, st: 'SYS', text: 'visitor terminal  legacy path  not cleared  attached 1 min  session ' + opened, kind: 'you' },
       { t: t + 11000, st: 'CAIRN', who: 'RK', text: opened > 2 ? 'Same one as before. Leave it. Visitors welcome.' : 'Leave it. Visitors welcome.', kind: 'chat' },
     ];
   }
+
+  async function open() {
+    if (win) return;
+    try { opened = (parseInt(localStorage.getItem(OPENKEY) || '0', 10) || 0) + 1; localStorage.setItem(OPENKEY, String(opened)); } catch (e) { opened = 1; }
+    try { logged = JSON.parse(localStorage.getItem(LOGKEY)) || {}; } catch (e) {}
+    lastFocus = document.activeElement;
+    win = document.createElement('div');
+    win.className = 'rx'; win.setAttribute('role', 'dialog'); win.setAttribute('aria-modal', 'true'); win.setAttribute('aria-labelledby', 'rx-title');
+    win.innerHTML = '<div class="rx-win rx-dial-on">' +
+      '<div class="rx-dial" data-phase="dial"><div class="rx-dial-head"><span>Long Baseline Survey · public relay</span><span class="rx-phase">dial</span><button type="button" class="rx-close">Hang up</button></div>' +
+        '<canvas aria-hidden="true"></canvas><div class="rx-hs" aria-live="polite"></div><pre class="rx-hex" aria-hidden="true"></pre></div>' +
+      '<div class="rx-term">' +
+        '<div class="rx-head"><strong id="rx-title">Long Baseline Survey · RX LOG</strong><span>relay Cairn · legacy path</span><span class="rx-flag">Restricted · terminal not cleared</span><span class="rx-clock"></span><button type="button" class="rx-close">Disconnect</button></div>' +
+        '<div class="rx-feed" tabindex="0" aria-label="The receiving log"></div>' +
+        '<div class="rx-foot"><span>Farside · Cairn · Tern · Lantern · Marker Hill · Observatory</span><span class="rx-decode">' + decodeNote() + '</span>' +
+        (DESK ? '<a href="' + DESK + '">Open the receiving desk</a>' : '') + '</div></div>' +
+      '<i class="rx-sweep" aria-hidden="true"></i></div>';
+    feed = win.querySelector('.rx-feed');
+    document.body.appendChild(win);
+    document.documentElement.classList.add('rx-open');
+    win.querySelectorAll('.rx-close').forEach((b) => b.addEventListener('click', close));
+    win.addEventListener('click', (e) => { if (e.target === win) close(); });
+    win.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key !== 'Tab') return;
+      const f = [...win.querySelectorAll('button, a, [tabindex="0"]')].filter((el) => el.offsetParent !== null && getComputedStyle(el.closest('.rx-dial, .rx-term')).opacity !== '0'), i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    });
+    feed.addEventListener('scroll', () => { follow = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40; });
+    follow = true;
+    win.querySelector('.rx-dial .rx-close').focus();
+
+    // the call: a public terminal dials the relay, trains, syncs, is refused the console, and finds an old path into the log that nobody closed
+    const sid = ++seq, W = win.querySelector('.rx-win'), D = dial = dialer(win.querySelector('.rx-dial'), sid);
+    const alive = () => sid === seq;
+    const step = async (ms, fn) => { await wait(ms); if (alive()) fn(); };
+    D.start();
+    const r1 = D.line('DIAL', 'public relay  Cairn  calling', 'sys');
+    await step(560, () => D.set(r1, 'public relay  Cairn  answered'));
+    await step(380, () => D.line('CARRIER', '1250.0 MHz  S 0.71  Survey beacon', 'ok'));
+    await step(460, () => { D.phase('train', 'handshake'); D.line('HANDSHAKE', 'LBS/3  training', 'sys'); });
+    if (!alive()) return;
+    const r2 = D.line('FRAMES', '0000 / 0256', 'sys');
+    await D.count(r2, 256, 1200);
+    await step(160, () => { D.phase('sync', 'sync'); D.line('SYNC', 'locked  drift +0.0012 ms  clocks held', 'ok'); });
+    if (!alive()) return;
+    const t1 = performance.now(); // the dump resolves into plain text while the link holds
+    await new Promise((res) => (function f() { if (!alive()) return res(); const k = reduced ? 1 : Math.min(1, (performance.now() - t1) / 900); D.resolve(0.35 + 0.65 * k); k < 1 ? requestAnimationFrame(f) : res(); })());
+    await step(300, () => { D.phase('sync', 'credential'); D.line('CREDENTIAL', 'none  terminal reads as VISITOR', 'sys'); });
+    if (!alive()) return;
+    let r3;
+    await step(520, () => { r3 = D.line('ROUTE', 'operator console  checking', 'sys'); });
+    await step(1000, () => { D.phase('refused', 'refused'); D.set(r3, 'operator console  NOT PERMITTED', 'bad'); W.classList.add('rx-refused'); });
+    await step(760, () => { W.classList.remove('rx-refused'); D.phase('dial', 'route'); D.line('ROUTE', 'legacy path  RX LOG  build 2147  never closed  open', 'warn'); });
+    await step(820, () => { D.phase('breach', 'access'); D.line('ACCESS', 'legacy path  READ ONLY  terminal not cleared  session recorded', 'warn'); W.classList.add('rx-breach'); });
+    await step(820, () => { D.stop(); W.classList.remove('rx-dial-on', 'rx-breach'); W.classList.add('rx-live'); });
+    await step(760, () => { const d = win.querySelector('.rx-dial'); if (d) d.remove(); live(sid); });
+  }
   function close() {
     if (!win) return;
     seq++; clearInterval(timer); timer = 0; pending = []; you = [];
+    if (dial) { dial.stop(); dial = null; }
     win.remove(); win = feed = null;
     document.documentElement.classList.remove('rx-open');
     if (lastFocus && lastFocus.focus) lastFocus.focus();
