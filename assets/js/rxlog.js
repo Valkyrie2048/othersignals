@@ -292,26 +292,18 @@
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
       }
       ctx.strokeStyle = 'rgba(' + col + ',.18)'; ctx.beginPath(); ctx.moveTo(0, hz); ctx.lineTo(W, hz); ctx.stroke();
-      // the ring: during the call it searches, then locks; the spectrum stands around it
-      const ringOn = phase === 'dial' || phase === 'lock' || phase === 'train' || phase === 'sync';
-      if (ringOn || t - lockAt < 1200) {
-        const rx = cx, ry = H * 0.36, r = Math.min(W, H) * 0.19, fade = ringOn ? 1 : Math.max(0, 1 - (t - lockAt) / 1200);
+      // the spectrum: a strip across the top while the call is up, so the sound has somewhere to be seen
+      const specOn = phase === 'dial' || phase === 'lock' || phase === 'train' || phase === 'sync';
+      if (specOn || t - lockAt < 900) {
+        const fade = specOn ? 1 : Math.max(0, 1 - (t - lockAt) / 900), x0 = W * 0.18, w = W * 0.64, y0 = H * 0.17, hmax = H * 0.1, bw = w / bins;
         ctx.save(); ctx.globalAlpha = fade;
-        ctx.strokeStyle = 'rgba(' + col + ',.45)'; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(rx, ry, r, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = 'rgba(' + col + ',.16)'; ctx.beginPath(); ctx.arc(rx, ry, r * 1.32, 0, Math.PI * 2); ctx.stroke();
-        for (let k = 0; k < 60; k++) { const a = k / 60 * Math.PI * 2, L = k % 5 ? 3 : 7; ctx.beginPath(); ctx.moveTo(rx + Math.cos(a) * r, ry + Math.sin(a) * r); ctx.lineTo(rx + Math.cos(a) * (r - L * dpr), ry + Math.sin(a) * (r - L * dpr)); ctx.stroke(); }
-        if (phase === 'dial') { // the sweep, searching
-          const a = (t / 900) % (Math.PI * 2), g = ctx.createConicGradient ? ctx.createConicGradient(a, rx, ry) : null;
-          if (g) { g.addColorStop(0, 'rgba(' + col + ',.35)'); g.addColorStop(0.18, 'rgba(' + col + ',0)'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.arc(rx, ry, r * 0.98, 0, Math.PI * 2); ctx.fill(); }
-          ctx.strokeStyle = 'rgba(' + col + ',.8)'; ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(a) * r, ry + Math.sin(a) * r); ctx.stroke();
-        } else { // locked: a pulse leaving the ring
-          const p = ((t - lockAt) / 1400) % 1; ctx.strokeStyle = 'rgba(' + col + ',' + (0.5 * (1 - p)).toFixed(2) + ')'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(rx, ry, r * (1 + p * 0.45), 0, Math.PI * 2); ctx.stroke();
-        }
-        for (let i = 0; i < bins; i++) { // the spectrum, standing on the ring
+        ctx.strokeStyle = 'rgba(' + col + ',.25)'; ctx.beginPath(); ctx.moveTo(x0, y0 + dpr); ctx.lineTo(x0 + w, y0 + dpr); ctx.stroke();
+        for (let i = 0; i < bins; i++) {
           spec[i] += (target(i, t) - spec[i]) * (phase === 'sync' ? 0.08 : 0.35);
-          const a = -Math.PI / 2 + i / bins * Math.PI * 2, L = spec[i] * r * 0.55, r0 = r * 1.05;
-          ctx.strokeStyle = 'rgba(' + col + ',' + (0.2 + spec[i] * 0.7).toFixed(2) + ')'; ctx.lineWidth = 2 * dpr;
-          ctx.beginPath(); ctx.moveTo(rx + Math.cos(a) * r0, ry + Math.sin(a) * r0); ctx.lineTo(rx + Math.cos(a) * (r0 + L), ry + Math.sin(a) * (r0 + L)); ctx.stroke();
+          const hh = spec[i] * hmax;
+          ctx.fillStyle = 'rgba(' + col + ',' + (0.2 + spec[i] * 0.7).toFixed(2) + ')';
+          ctx.fillRect(x0 + i * bw + dpr, y0 - hh, Math.max(dpr, bw - 2 * dpr), hh);
+          ctx.fillStyle = 'rgba(' + col + ',' + (0.05 + spec[i] * 0.15).toFixed(2) + ')'; ctx.fillRect(x0 + i * bw + dpr, y0 + 2 * dpr, Math.max(dpr, bw - 2 * dpr), hh * 0.35); // a faint reflection below the line
         }
         ctx.restore();
       }
@@ -336,39 +328,51 @@
   // ---------- the call scene: the readout, the handshake rows, the hex dump ----------
   const PLAIN = 'LONG BASELINE SURVEY  RX LOG  RELAY CAIRN  LEGACY PATH  READ ONLY  TERMINAL NOT CLEARED  SESSION RECORDED  ';
   function callScene(root, sid) {
-    const freq = root.querySelector('.rx-freq'), sub = root.querySelector('.rx-sub'), hex = root.querySelector('.rx-hex'), rows = root.querySelector('.rx-hs');
+    const sub = root.querySelector('.rx-sub'), hex = root.querySelector('.rx-hex'), rows = root.querySelector('.rx-hs'), stat = root.querySelector('.rx-pk-stat');
+    const [txl, rxl] = root.querySelectorAll('.rx-pk ol');
     const alive = () => sid === seq, rnd = Math.random;
-    let scanning = true, resolve = 0, raf = 0, hexTimer = 0, refused = false, f0 = 1236 + rnd() * 6, t0 = performance.now();
-    function scan(now) { // the readout hunts for the carrier
-      if (!alive() || !scanning) return;
-      const k = Math.max(0, Math.min(1, (now - t0) / 2100)), f = f0 + (1250 - f0) * k + (k < 1 ? (rnd() - 0.5) * 1.6 * (1 - k) : 0);
-      freq.textContent = fix(f, 1) + ' MHz';
-      raf = requestAnimationFrame(scan);
+    let resolve = 0, hexTimer = 0, flowTimer = 0, refused = false, tx = 0, rx = 0, seqn = Math.floor(rnd() * 900) + 100;
+    const hx = (n) => n.toString(16).toUpperCase().padStart(2, '0');
+    const bytes = (n) => Array.from({ length: n }, () => hx(Math.floor(rnd() * 256))).join(' ');
+    function packet(list, type, detail, kind) { // one frame on its way across; the column keeps the last few
+      const li = document.createElement('li'); li.className = kind || '';
+      li.innerHTML = '<i>' + pad(seqn++ % 10000, 4) + '</i><b>' + type + '</b><span>' + detail + '</span>';
+      list.appendChild(li); while (list.childElementCount > 7) list.removeChild(list.firstElementChild);
+      if (list === txl) tx++; else rx++;
+      stat.textContent = 'tx ' + pad(tx, 4) + '  rx ' + pad(rx, 4) + '  loss 0  rtt 1.28 s';
     }
+    const FLOW = { // what crosses the link in each phase: [interval ms, maker]
+      dial: [320, () => packet(txl, 'SYN', 'visitor service  ' + bytes(3))],
+      answer: [700, () => (rnd() < .5 ? packet(txl, 'KEEP', bytes(2)) : packet(rxl, 'ACK', 'relay Cairn  ' + bytes(2)))],
+      train: [55, () => (rnd() < .5 ? packet(txl, 'FRM', bytes(6)) : packet(rxl, 'FRM', bytes(6) + '  crc ok', 'ok'))],
+      sync: [220, () => (rnd() < .5 ? packet(txl, 'TIM', 'phase ' + (rnd() < .5 ? '+' : '-') + fix(rnd() * .004, 4) + ' ms') : packet(rxl, 'TIM', 'held  ' + bytes(2), 'ok'))],
+      auth: [600, () => (tx % 2 ? packet(rxl, 'AUTH', 'VISITOR  no clearance', 'warn') : packet(txl, 'AUTH', 'credential  none'))],
+    };
     function dump() {
       if (!alive()) return;
       let html = '';
       for (let r = 0; r < 5; r++) {
-        const base = r * 16; let bytes = '', text = '';
+        const base = r * 16; let bs = '', text = '';
         for (let c = 0; c < 16; c++) {
           const n = base + c, ch = PLAIN[n % PLAIN.length], ok = n < resolve * 80 && !refused;
-          const b = ok ? ch.charCodeAt(0) : Math.floor(rnd() * 256), hx = b.toString(16).toUpperCase().padStart(2, '0');
-          bytes += (ok ? '<i>' + hx + '</i>' : hx) + ' ';
+          const b = ok ? ch.charCodeAt(0) : Math.floor(rnd() * 256);
+          bs += (ok ? '<i>' + hx(b) + '</i>' : hx(b)) + ' ';
           text += ok ? (ch === ' ' ? '·' : ch) : (refused ? '-' : '.');
         }
-        html += '<span>' + (0x4a20 + base).toString(16).toUpperCase() + '</span>  ' + bytes + ' ' + text + '\n';
+        html += '<span>' + (0x4a20 + base).toString(16).toUpperCase() + '</span>  ' + bs + ' ' + text + '\n';
       }
       hex.innerHTML = html;
     }
     const api = {
       line(label, text, kind) {
         const el = document.createElement('div'); el.className = 'rx-hr rx-' + (kind || 'sys');
-        const b = document.createElement('b'); b.textContent = label; const s = document.createElement('span'); s.textContent = text;
-        el.append(b, s); rows.appendChild(el); return el;
+        const b = document.createElement('b'); b.textContent = label; const sp = document.createElement('span'); sp.textContent = text;
+        el.append(b, sp); rows.appendChild(el); return el;
       },
       set(el, text, kind) { if (!el) return; el.querySelector('span').textContent = text; if (kind) el.className = 'rx-hr rx-' + kind; },
       sub(text) { sub.textContent = text; },
-      found() { scanning = false; cancelAnimationFrame(raf); freq.textContent = '1250.0 MHz'; root.classList.add('rx-found'); },
+      flow(mode) { clearInterval(flowTimer); const f = FLOW[mode]; if (!f) return; root.dataset.flow = mode; if (reduced) { for (let i = 0; i < 4; i++) f[1](); return; } f[1](); flowTimer = setInterval(() => alive() ? f[1]() : clearInterval(flowTimer), f[0]); },
+      found() { root.classList.add('rx-found'); },
       resolve(v) { resolve = v; },
       count(el, total, ms) {
         return new Promise((res) => {
@@ -383,8 +387,8 @@
           })(start);
         });
       },
-      start() { if (reduced) { scanning = false; freq.textContent = '1250.0 MHz'; } else scan(performance.now()); dump(); if (!reduced) hexTimer = setInterval(dump, 80); },
-      stop() { scanning = false; cancelAnimationFrame(raf); clearInterval(hexTimer); },
+      start() { dump(); if (!reduced) hexTimer = setInterval(dump, 80); api.flow('dial'); },
+      stop() { clearInterval(hexTimer); clearInterval(flowTimer); },
     };
     return api;
   }
@@ -454,7 +458,7 @@
       '<canvas class="rx-bg" aria-hidden="true"></canvas>' +
       '<div class="rx-head"><strong id="rx-title">Long Baseline Survey</strong><span class="rx-stage">visitor service · calling</span><span class="rx-flag">Restricted · not cleared</span><span class="rx-clock"></span><button type="button" class="rx-sound" aria-pressed="' + (soundOn ? 'true' : 'false') + '">Sound ' + (soundOn ? 'on' : 'off') + '</button><button type="button" class="rx-close">Hang up</button></div>' +
       '<div class="rx-scene">' +
-        '<div class="rx-call"><div class="rx-readout"><span class="rx-freq">—</span><span class="rx-sub">dialing public relay Cairn</span></div><div class="rx-hs" aria-live="polite"></div><pre class="rx-hex" aria-hidden="true"></pre></div>' +
+        '<div class="rx-call"><div class="rx-pk" aria-hidden="true"><div class="rx-pk-col"><h3>TX · visitor terminal</h3><ol></ol></div><div class="rx-pk-mid"><span class="rx-sub">dialing public relay Cairn</span><span class="rx-pk-stat"></span></div><div class="rx-pk-col"><h3>RX · relay Cairn</h3><ol></ol></div></div><div class="rx-hs" aria-live="polite"></div><pre class="rx-hex" aria-hidden="true"></pre></div>' +
         '<div class="rx-route"></div>' +
         '<div class="rx-feed" tabindex="0" aria-label="The receiving log"></div>' +
       '</div>' +
@@ -502,17 +506,17 @@
 
     // the call
     const r1 = C.line('DIAL', 'visitor service  public relay Cairn', 'wait');
-    await step(1300, () => { C.set(r1, 'visitor service  public relay Cairn  answered', 'sys'); C.sub('relay answered  searching carrier'); sfx.answer(); });
+    await step(1300, () => { C.set(r1, 'visitor service  public relay Cairn  answered', 'sys'); C.sub('relay answered  link coming up'); C.flow('answer'); sfx.answer(); });
     await step(900, () => { C.found(); F.phase('lock'); C.line('CARRIER', '1250.0 MHz  S 0.71  Survey beacon', 'ok'); C.sub('carrier  Survey beacon  locked'); release(); h.push(sfx.lock(), every(1400, sfx.pulse)); });
-    await step(700, () => { F.phase('train'); C.line('HANDSHAKE', 'LBS/3  training', 'sys'); C.sub('handshake  LBS/3'); sfx.train(1900); });
+    await step(700, () => { F.phase('train'); C.line('HANDSHAKE', 'LBS/3  training', 'sys'); C.sub('handshake  LBS/3  frames crossing'); C.flow('train'); sfx.train(1900); });
     if (!alive()) return;
     const r2 = C.line('FRAMES', '0000 / 0256', 'sys');
     await C.count(r2, 256, 1200);
-    await step(160, () => { F.phase('sync'); C.line('SYNC', 'locked  drift +0.0012 ms  clocks held', 'ok'); C.sub('sync  clocks held'); sfx.sync(); sfx.ticks(900); });
+    await step(160, () => { F.phase('sync'); C.line('SYNC', 'locked  drift +0.0012 ms  clocks held', 'ok'); C.sub('sync  clocks held'); C.flow('sync'); sfx.sync(); sfx.ticks(900); });
     if (!alive()) return;
     const t1 = performance.now();
     await new Promise((res) => (function f() { if (!alive()) return res(); const k = reduced ? 1 : Math.min(1, (performance.now() - t1) / 900); C.resolve(0.35 + 0.65 * k); k < 1 ? requestAnimationFrame(f) : res(); })());
-    await step(300, () => { C.line('CREDENTIAL', 'none  terminal reads as VISITOR', 'sys'); C.sub('credential  none  VISITOR'); sfx.query(); });
+    await step(300, () => { C.line('CREDENTIAL', 'none  terminal reads as VISITOR', 'sys'); C.sub('credential  none  VISITOR'); C.flow('auth'); sfx.query(); });
 
     // the route: where this call is actually going
     await step(900, () => { stage('route', 'routing'); F.phase('route'); release(); sfx.route(); });

@@ -878,11 +878,26 @@ body > .site-head, body > main, body > .site-foot { transition: transform 1.4s c
 .rx-win[data-stage="breach"] .rx-route { opacity: 0; transform: scale(3.2); filter: blur(10px); transform-origin: var(--ox, 80%) var(--oy, 78%); transition: opacity .7s ease .2s, transform .9s cubic-bezier(.7, 0, .3, 1), filter .9s ease; }
 /* the call scene */
 .rx-call { display: grid; grid-template-rows: 1fr auto; grid-template-columns: 1fr 1fr; gap: 0 1.5rem; padding: 0 1.3rem 1rem; }
-.rx-readout { grid-column: 1 / -1; align-self: start; justify-self: center; margin-top: 29%; text-align: center; display: grid; gap: .3em; transform: translateY(-50%); }
-.rx-freq { font-size: clamp(30px, 5.2vw, 50px); font-weight: 300; letter-spacing: .04em; color: var(--rx-fg); font-variant-numeric: tabular-nums; text-shadow: 0 0 24px rgba(116, 213, 230, .45), 0 0 2px rgba(116, 213, 230, .8); transition: color .4s ease, text-shadow .4s ease; }
-.rx-found .rx-freq { color: #fff; text-shadow: 0 0 36px rgba(116, 213, 230, .8), 0 0 4px #fff; animation: rx-pop .5s ease both; }
-@keyframes rx-pop { 0% { transform: scale(1.12); } }
-.rx-sub { font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--rx-acc); }
+/* the packet exchange: frames crossing between the terminal and the relay */
+.rx-pk { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 1.2rem; align-items: start; padding-top: 21%; min-height: 0; }
+.rx-pk-col h3 { margin: 0 0 .5em; font: 500 10px var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--rx-dim); border-bottom: 1px solid var(--rx-line); padding-bottom: .4em; }
+.rx-pk-col:last-child h3 { text-align: right; }
+.rx-pk ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .15em; min-height: 9.5em; align-content: start; }
+.rx-pk-col { min-width: 0; }
+.rx-pk li { display: grid; grid-template-columns: 3.2em 3.6em minmax(0, 1fr); gap: 0 .8em; font-size: 11px; color: rgba(212, 228, 234, .7); white-space: nowrap; min-width: 0; animation: rx-pk-in .35s ease both; }
+.rx-pk li > * { overflow: hidden; text-overflow: ellipsis; }
+.rx-pk-col:last-child li { grid-template-columns: minmax(0, 1fr) 3.6em 3.2em; text-align: right; animation-name: rx-pk-in-r; }
+.rx-pk-col:last-child li span { order: 1; } .rx-pk-col:last-child li b { order: 2; } .rx-pk-col:last-child li i { order: 3; }
+.rx-pk li i { font-style: normal; color: var(--rx-dim); } .rx-pk li b { font-weight: 500; color: var(--rx-acc); letter-spacing: .08em; }
+.rx-pk li.ok b { color: var(--rx-sig); } .rx-pk li.warn b, .rx-pk li.warn span { color: #ff9a8c; }
+.rx-pk li:nth-last-child(n+5) { opacity: .45; } .rx-pk li:nth-last-child(n+7) { opacity: .2; }
+@keyframes rx-pk-in { from { opacity: 0; transform: translateX(-14px); } } @keyframes rx-pk-in-r { from { opacity: 0; transform: translateX(14px); } }
+.rx-pk-mid { display: grid; justify-items: center; gap: .6em; align-self: center; text-align: center; padding-top: 1.2em; }
+.rx-pk-mid::before { content: ""; width: 42px; height: 1px; background: linear-gradient(90deg, transparent, var(--rx-acc), transparent); box-shadow: 0 0 12px var(--rx-acc); }
+.rx-call[data-flow="train"] .rx-pk-mid::before, .rx-call[data-flow="sync"] .rx-pk-mid::before { animation: rx-link .25s steps(2) infinite; }
+@keyframes rx-link { to { opacity: .35; } }
+.rx-pk-stat { font-size: 10px; letter-spacing: .12em; color: var(--rx-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rx-sub { font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--rx-acc); max-width: 14em; }
 .rx-hs { display: grid; gap: .1em; align-content: end; }
 .rx-hr { display: grid; grid-template-columns: 7.5em 1fr; gap: 0 1em; animation: rx-in .25s ease both; color: var(--rx-fg); }
 .rx-hr b { font-weight: 500; letter-spacing: .08em; color: var(--rx-dim); }
@@ -946,7 +961,11 @@ body > .site-head, body > main, body > .site-foot { transition: transform 1.4s c
   .rx-foot { padding: .6rem .8rem max(.6rem, env(safe-area-inset-bottom)); gap: .25rem 1rem; }
   .rx-win[data-stage="live"] .rx-fstat { display: none; }
   .rx-call { grid-template-columns: 1fr; grid-template-rows: 1fr auto auto; padding: 0 .9rem .8rem; gap: .6rem 0; }
-  .rx-readout { margin-top: 36%; }
+  .rx-pk { grid-template-columns: 1fr 1fr; gap: .8rem .8rem; padding-top: 30%; align-content: start; }
+  .rx-pk-mid { grid-column: 1 / -1; grid-row: 1; padding-top: 0; }
+  .rx-pk li { grid-template-columns: 2.6em 3.2em minmax(0, 1fr); font-size: 10px; gap: 0 .5em; }
+  .rx-pk-col:last-child li { grid-template-columns: minmax(0, 1fr) 3.2em 2.6em; }
+  .rx-pk ol { min-height: 8em; }
   .rx-hs { min-height: 0; }
   .rx-hex { justify-self: start; font-size: 9.5px; }
   .rx-l { grid-template-columns: 5.4em 1fr; }
