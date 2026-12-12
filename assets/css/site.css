@@ -1183,7 +1183,7 @@ html:not(.js) .rm-board, html:not(.js) .rm-vote, html:not(.js) .rm-notify { disp
 .cr-card-link { display: block; width: 100%; max-width: 900px; }
 .cr-card { width: 100%; height: auto; display: block; border: 1px solid var(--line); box-shadow: 0 30px 60px rgba(0, 0, 0, .45); }
 .cr-person .credits { width: 100%; max-width: 40em; }
-.cr-tip { margin: 1rem 0 0; font-size: .9rem; color: var(--muted); }
+.cr-join .cr-tip, .cr-tip { margin: 1.7rem 0 0; font-size: .9rem; color: var(--muted); }
 .mk-tip { margin: 1.4rem 0 0; max-width: 36em; }
 .mk-tip p { color: #cfd7e6; margin: 0 0 1em; }
 .cr-pips { display: inline-flex; gap: .45em; vertical-align: middle; margin-right: .6em; }
