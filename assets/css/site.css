@@ -693,3 +693,23 @@ main > .support { position: relative; overflow: hidden; width: 100%; max-width: 
 @media (min-width: 900px) { .support-aim { padding-right: 38%; } }
 @media (min-width: 900px) { .support-in { grid-template-columns: 1.15fr 1fr; gap: 5rem; align-items: center; } }
 @media (max-width: 640px) { .support-bg { -webkit-mask-image: none; mask-image: none; opacity: .22; } }
+.entry-art { position: relative; }
+.art-tag { position: absolute; top: .8rem; left: .8rem; font: .68rem var(--mono); letter-spacing: .16em; text-transform: uppercase; color: #f3ecd8; background: rgba(5, 10, 23, .72); border: 1px solid rgba(243, 236, 216, .45); padding: .45em .7em; }
+.mk-steps { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
+.mk-steps li { display: grid; gap: .35rem; padding: 1.3rem 0; border-bottom: 1px solid var(--line); align-content: start; }
+.mk-steps .n { font: .78rem var(--mono); letter-spacing: .14em; color: var(--amber); }
+.mk-steps strong { font-weight: 400; font-size: 1.2rem; }
+.mk-steps li > span:last-child { color: var(--muted); font-size: .95rem; }
+@media (min-width: 900px) { .mk-steps { grid-template-columns: repeat(4, 1fr); } .mk-steps li { padding: 1.5rem 1.4rem 1.6rem 0; border-bottom: 0; } .mk-steps li + li { padding-left: 1.4rem; border-left: 1px solid var(--line); } .mk-steps { border-bottom: 1px solid var(--line); } }
+.mk-jump { margin: 2rem 0 .5rem; }
+.mk-jump ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.mk-jump a { display: inline-flex; align-items: center; gap: .6em; min-height: 44px; padding: .4em .9em; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; font-size: .9rem; color: inherit; }
+.mk-jump a:hover, .mk-jump a:focus-visible { border-color: var(--amber); }
+.mk-jump a span { font: .72rem var(--mono); color: var(--muted); }
+.mk-sec { scroll-margin-top: 5rem; }
+.mk.mk-sec h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); letter-spacing: 0; text-transform: none; color: inherit; font-weight: 300; margin: 3.5rem 0 .4rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+.mk-note { color: var(--muted); max-width: 40em; margin: 0 0 1.4rem; }
+.mk-maker { margin: .5rem 0 2.2rem; padding: 1.6rem 0 0; border-top: 1px solid var(--line); max-width: 46em; }
+.mk-maker .kicker { color: var(--amber); margin: 0 0 .8rem; }
+.mk-by { font-size: clamp(1.25rem, 2.6vw, 1.7rem); font-weight: 300; line-height: 1.3; margin: 0 0 .8rem; text-wrap: balance; }
+.mk-roles { font: .78rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0; }
