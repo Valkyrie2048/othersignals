@@ -189,6 +189,19 @@
     hold: { cue: '', k: 'Locking', name: 'Hold it there', note: 'Keep still while the receiver locks on.' },
   };
   let cue = '';
+  // The level: remembered between visits. M mutes; [ and ] step it.
+  let vol = 0.75, muted = false;
+  try { const v = JSON.parse(localStorage.getItem('os-array-vol')); if (v) { vol = Math.min(1, Math.max(0, +v.vol || 0)); muted = !!v.muted; } } catch (e) {}
+  const applyVol = () => {
+    if (ctx && master) master.gain.setTargetAtTime(on && !muted ? vol : 0, ctx.currentTime, 0.08);
+    const m = root.querySelector('.lba-mute'), r = root.querySelector('.lba-level');
+    if (m) m.setAttribute('aria-pressed', muted);
+    if (r) { r.value = Math.round(vol * 100); r.style.setProperty('--lv', Math.round(vol * 100) + '%'); }
+    try { localStorage.setItem('os-array-vol', JSON.stringify({ vol, muted })); } catch (e) {}
+  };
+  applyVol();
+  root.querySelector('.lba-level')?.addEventListener('input', (e) => { vol = e.target.value / 100; if (vol > 0) muted = false; applyVol(); });
+  root.querySelector('.lba-mute')?.addEventListener('click', () => { muted = !muted; applyVol(); });
 
   async function start() {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -224,7 +237,7 @@
     if (!ctx) { starting = true; await start(); starting = false; }
     on = !on;
     if (on) await ctx.resume();
-    master.gain.setTargetAtTime(on ? 0.75 : 0, ctx.currentTime, 0.08);
+    applyVol();
     root.querySelectorAll('.lba-lamp, .lba-power').forEach((b) => b.setAttribute('aria-pressed', on)); root.classList.toggle('on', on);
   }
 
@@ -426,6 +439,8 @@
     if (k === ' ' || k === 'Enter') { if (e.target === el.scopeC) { e.preventDefault(); power(); } return; }
     if (!on) return;
     if (k === 'w' || k === 's' || k === 'r') { press(k === 'w' ? 'view' : k === 's' ? 'speed' : 'rev'); return; }
+    if (k === 'm') { muted = !muted; applyVol(); return; }
+    if (k === '[' || k === ']') { vol = Math.min(1, Math.max(0, Math.round((vol + (k === ']' ? 0.05 : -0.05)) * 20) / 20)); muted = false; applyVol(); e.preventDefault(); return; }
     const big = e.shiftKey ? 20 : 1;
     if (k === 'ArrowLeft') tune(T.f - 0.05 * big); else if (k === 'ArrowRight') tune(T.f + 0.05 * big);
     else if (k === 'ArrowUp') turn(T.pol + 2); else if (k === 'ArrowDown') turn(T.pol - 2); else return;

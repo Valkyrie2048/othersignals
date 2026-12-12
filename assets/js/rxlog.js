@@ -130,10 +130,12 @@
   }
 
   // ---------- the window ----------
+  // One frame, several scenes. The page recedes, the frame opens on a deep field, and the frame moves through
+  // the call (a scanning readout and a ring that locks), the route (a map of the paths the relay tries) and the log.
   const clock = (ms) => { const d = new Date(ms); return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds()); };
   const stamp = (ms) => { const d = new Date(ms); return '2189-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + '  ' + clock(ms) + ' UTC'; };
   const wait = (ms) => new Promise((res) => setTimeout(res, reduced ? 0 : ms));
-  let win = null, feed = null, dial = null, timer = 0, seq = 0, keyed = false, lastSlot = 0, pending = [], opened = 0, you = [], follow = true, lastFocus = null;
+  let win = null, feed = null, scene = null, timer = 0, seq = 0, keyed = false, lastSlot = 0, pending = [], opened = 0, you = [], follow = true, lastFocus = null;
 
   function row(l) {
     const el = document.createElement('div');
@@ -165,59 +167,112 @@
     const c = win.querySelector('.rx-clock'); if (c) c.textContent = stamp(now);
   }
 
-  // ---------- the dialer: what the visitor watches while a public terminal calls the relay ----------
-  // A spectrum and a trace on a canvas, a column of handshake rows, and a hex dump that slowly resolves into plain text.
-  const PLAIN = 'LONG BASELINE SURVEY  RX LOG  RELAY CAIRN  LEGACY PATH  READ ONLY  TERMINAL NOT CLEARED  SESSION RECORDED  ';
-  const COL = { cold: '116,213,230', hot: '255,92,77' };
-  function dialer(root, sid) {
-    const cv = root.querySelector('canvas'), ctx = cv.getContext('2d'), hex = root.querySelector('.rx-hex'), rows = root.querySelector('.rx-hs'), ph = root.querySelector('.rx-phase');
-    const alive = () => sid === seq;
-    let phase = 'dial', t0 = performance.now(), resolve = 0, raf = 0, hexTimer = 0;
+  // ---------- the field: a canvas behind every scene, with the ring and the spectrum during the call ----------
+  const COL = { cold: '116,213,230', hot: '255,92,77', dim: '93,118,134' };
+  function field(cv, sid) {
+    const ctx = cv.getContext('2d'), alive = () => sid === seq;
+    let phase = 'dial', t0 = performance.now(), raf = 0, lockAt = 0, W = 0, H = 0, dpr = 1;
     const rnd = Math.random, bins = 72, spec = new Float32Array(bins);
-    function size() { const r = cv.getBoundingClientRect(); cv.width = Math.max(1, Math.round(r.width * devicePixelRatio)); cv.height = Math.max(1, Math.round(r.height * devicePixelRatio)); }
-    function target(i, t) { // where each bin wants to be, by phase
-      const x = i / bins; let v = 0.05 + rnd() * 0.05;
+    const stars = Array.from({ length: 170 }, () => ({ x: rnd(), y: rnd(), z: 0.25 + rnd() * 0.75 }));
+    function size() { const r = cv.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); W = cv.width = Math.max(1, Math.round(r.width * dpr)); H = cv.height = Math.max(1, Math.round(r.height * dpr)); }
+    function target(i, t) {
+      const x = i / bins; let v = 0.04 + rnd() * 0.05;
       if (phase === 'dial') { const a = 0.2 + 0.08 * Math.sin(t / 420), b = 0.64 + 0.08 * Math.cos(t / 560); v += Math.exp(-((x - a) ** 2) / 0.0005) * 0.9 + Math.exp(-((x - b) ** 2) / 0.0005) * 0.75; }
+      else if (phase === 'lock') v += (Math.abs(x - 0.5) < 0.03 ? 0.9 : 0.08) * (0.7 + rnd() * 0.3);
       else if (phase === 'train') v += (0.25 + 0.55 * Math.abs(Math.sin(x * 38 + t / 85))) * (x > 0.06 && x < 0.92 ? 1 : 0.15) * (0.45 + rnd() * 0.55);
       else if (phase === 'sync') v += (i % 6 === 0 ? 0.82 : 0.07) * (x > 0.08 && x < 0.92 ? 1 : 0);
       else if (phase === 'refused') v = 0.03 + rnd() * 0.02;
       else if (phase === 'breach') v += rnd() * (0.25 + 0.75 * Math.abs(Math.sin(t / 55)));
+      else v = 0.05 + rnd() * 0.03;
       return Math.min(1, v);
     }
     function draw(now) {
       if (!alive()) return;
-      const t = now - t0, W = cv.width, H = cv.height, dpr = devicePixelRatio, col = phase === 'refused' || phase === 'breach' ? COL.hot : COL.cold;
+      const t = now - t0, hot = phase === 'refused' || phase === 'breach', col = hot ? COL.hot : COL.cold;
       ctx.clearRect(0, 0, W, H);
-      const bw = W / bins, top = H * 0.6;
-      for (let i = 0; i < bins; i++) {
-        spec[i] += (target(i, t) - spec[i]) * (phase === 'sync' ? 0.08 : 0.35);
-        const h = spec[i] * top;
-        ctx.fillStyle = 'rgba(' + col + ',' + (0.22 + spec[i] * 0.7).toFixed(2) + ')';
-        ctx.fillRect(i * bw + dpr, top - h, Math.max(dpr, bw - 2 * dpr), h);
+      // stars, drifting toward the viewer
+      for (const s of stars) {
+        s.x += (s.x - 0.5) * 0.00045 * s.z; s.y += (s.y - 0.5) * 0.00045 * s.z;
+        if (s.x < 0 || s.x > 1 || s.y < 0 || s.y > 1) { s.x = 0.3 + rnd() * 0.4; s.y = 0.3 + rnd() * 0.4; s.z = 0.25 + rnd() * 0.75; }
+        ctx.fillStyle = 'rgba(' + col + ',' + (0.12 + s.z * 0.35).toFixed(2) + ')';
+        const d = (0.6 + s.z * 1.4) * dpr; ctx.fillRect(s.x * W, s.y * H, d, d);
       }
-      ctx.beginPath(); ctx.strokeStyle = 'rgba(' + col + ',.6)'; ctx.lineWidth = dpr;
-      const y0 = H * 0.83, amp = H * 0.1;
-      for (let x = 0; x < W; x += 2 * dpr) {
-        const u = x / W; let y = Math.sin(u * 60 + t / 45) * amp * (phase === 'dial' ? 0.6 : 1);
-        if (phase === 'train' || phase === 'breach') y += (rnd() - 0.5) * amp * 1.6;
-        if (phase === 'sync') y = Math.sign(Math.sin(u * 60 + t / 45)) * amp * 0.8;
-        if (phase === 'refused') y = (rnd() - 0.5) * amp * 0.15;
-        x ? ctx.lineTo(x, y0 + y) : ctx.moveTo(x, y0 + y);
+      // the floor: a grid in perspective, lines rolling toward the viewer
+      const hz = H * 0.6, cx = W / 2;
+      ctx.lineWidth = dpr;
+      for (let k = -9; k <= 9; k++) {
+        ctx.strokeStyle = 'rgba(' + col + ',' + (0.05 + 0.05 * (1 - Math.abs(k) / 9)).toFixed(3) + ')';
+        ctx.beginPath(); ctx.moveTo(cx + k * W * 0.03, hz); ctx.lineTo(cx + k * W * 0.16, H); ctx.stroke();
       }
-      ctx.stroke();
+      for (let i = 0; i < 14; i++) {
+        const p = ((t / (reduced ? 1e9 : 2600) + i / 14) % 1), y = hz + (H - hz) * p * p;
+        ctx.strokeStyle = 'rgba(' + col + ',' + (0.02 + 0.13 * p).toFixed(3) + ')';
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(' + col + ',.18)'; ctx.beginPath(); ctx.moveTo(0, hz); ctx.lineTo(W, hz); ctx.stroke();
+      // the ring: during the call it searches, then locks; the spectrum stands around it
+      const ringOn = phase === 'dial' || phase === 'lock' || phase === 'train' || phase === 'sync';
+      if (ringOn || t - lockAt < 1200) {
+        const rx = cx, ry = H * 0.36, r = Math.min(W, H) * 0.19, fade = ringOn ? 1 : Math.max(0, 1 - (t - lockAt) / 1200);
+        ctx.save(); ctx.globalAlpha = fade;
+        ctx.strokeStyle = 'rgba(' + col + ',.45)'; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(rx, ry, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(' + col + ',.16)'; ctx.beginPath(); ctx.arc(rx, ry, r * 1.32, 0, Math.PI * 2); ctx.stroke();
+        for (let k = 0; k < 60; k++) { const a = k / 60 * Math.PI * 2, L = k % 5 ? 3 : 7; ctx.beginPath(); ctx.moveTo(rx + Math.cos(a) * r, ry + Math.sin(a) * r); ctx.lineTo(rx + Math.cos(a) * (r - L * dpr), ry + Math.sin(a) * (r - L * dpr)); ctx.stroke(); }
+        if (phase === 'dial') { // the sweep, searching
+          const a = (t / 900) % (Math.PI * 2), g = ctx.createConicGradient ? ctx.createConicGradient(a, rx, ry) : null;
+          if (g) { g.addColorStop(0, 'rgba(' + col + ',.35)'); g.addColorStop(0.18, 'rgba(' + col + ',0)'); g.addColorStop(1, 'rgba(' + col + ',0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.arc(rx, ry, r * 0.98, 0, Math.PI * 2); ctx.fill(); }
+          ctx.strokeStyle = 'rgba(' + col + ',.8)'; ctx.lineWidth = 1.5 * dpr; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + Math.cos(a) * r, ry + Math.sin(a) * r); ctx.stroke();
+        } else { // locked: a pulse leaving the ring
+          const p = ((t - lockAt) / 1400) % 1; ctx.strokeStyle = 'rgba(' + col + ',' + (0.5 * (1 - p)).toFixed(2) + ')'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.arc(rx, ry, r * (1 + p * 0.45), 0, Math.PI * 2); ctx.stroke();
+        }
+        for (let i = 0; i < bins; i++) { // the spectrum, standing on the ring
+          spec[i] += (target(i, t) - spec[i]) * (phase === 'sync' ? 0.08 : 0.35);
+          const a = -Math.PI / 2 + i / bins * Math.PI * 2, L = spec[i] * r * 0.55, r0 = r * 1.05;
+          ctx.strokeStyle = 'rgba(' + col + ',' + (0.2 + spec[i] * 0.7).toFixed(2) + ')'; ctx.lineWidth = 2 * dpr;
+          ctx.beginPath(); ctx.moveTo(rx + Math.cos(a) * r0, ry + Math.sin(a) * r0); ctx.lineTo(rx + Math.cos(a) * (r0 + L), ry + Math.sin(a) * (r0 + L)); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // depth: the edges fall away
+      const v = ctx.createRadialGradient(cx, H * 0.45, Math.min(W, H) * 0.3, cx, H * 0.45, Math.max(W, H) * 0.75);
+      v.addColorStop(0, 'rgba(4,7,13,0)'); v.addColorStop(1, 'rgba(4,7,13,.85)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+      if (hot) { ctx.fillStyle = 'rgba(255,92,77,' + (phase === 'refused' ? 0.06 : 0.03 + 0.03 * Math.abs(Math.sin(t / 90))).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
       if (!reduced) raf = requestAnimationFrame(draw);
     }
-    function dump() { // five rows of sixteen bytes; the plain text shows through as far as the link has resolved
+    return {
+      phase(p) { // lockAt times the pulse once the ring locks, and the fade once the ring is no longer wanted
+        const ring = ['dial', 'lock', 'train', 'sync'];
+        if ((p === 'lock' && phase === 'dial') || (!ring.includes(p) && ring.includes(phase))) lockAt = performance.now() - t0;
+        phase = p;
+      },
+      start() { size(); draw(performance.now()); },
+      stop() { cancelAnimationFrame(raf); },
+      resize: size,
+    };
+  }
+
+  // ---------- the call scene: the readout, the handshake rows, the hex dump ----------
+  const PLAIN = 'LONG BASELINE SURVEY  RX LOG  RELAY CAIRN  LEGACY PATH  READ ONLY  TERMINAL NOT CLEARED  SESSION RECORDED  ';
+  function callScene(root, sid) {
+    const freq = root.querySelector('.rx-freq'), sub = root.querySelector('.rx-sub'), hex = root.querySelector('.rx-hex'), rows = root.querySelector('.rx-hs');
+    const alive = () => sid === seq, rnd = Math.random;
+    let scanning = true, resolve = 0, raf = 0, hexTimer = 0, refused = false, f0 = 1236 + rnd() * 6, t0 = performance.now();
+    function scan(now) { // the readout hunts for the carrier
+      if (!alive() || !scanning) return;
+      const k = Math.min(1, (now - t0) / 2100), f = f0 + (1250 - f0) * k + (k < 1 ? (rnd() - 0.5) * 1.6 * (1 - k) : 0);
+      freq.textContent = fix(f, 1) + ' MHz';
+      raf = requestAnimationFrame(scan);
+    }
+    function dump() {
       if (!alive()) return;
       let html = '';
       for (let r = 0; r < 5; r++) {
         const base = r * 16; let bytes = '', text = '';
         for (let c = 0; c < 16; c++) {
-          const n = base + c, ch = PLAIN[n % PLAIN.length], ok = n < resolve * 80 && phase !== 'refused';
-          const b = ok ? ch.charCodeAt(0) : Math.floor(rnd() * 256);
-          const hx = b.toString(16).toUpperCase().padStart(2, '0');
+          const n = base + c, ch = PLAIN[n % PLAIN.length], ok = n < resolve * 80 && !refused;
+          const b = ok ? ch.charCodeAt(0) : Math.floor(rnd() * 256), hx = b.toString(16).toUpperCase().padStart(2, '0');
           bytes += (ok ? '<i>' + hx + '</i>' : hx) + ' ';
-          text += ok ? (ch === ' ' ? '·' : ch) : (phase === 'refused' ? '-' : '.');
+          text += ok ? (ch === ' ' ? '·' : ch) : (refused ? '-' : '.');
         }
         html += '<span>' + (0x4a20 + base).toString(16).toUpperCase() + '</span>  ' + bytes + ' ' + text + '\n';
       }
@@ -230,11 +285,12 @@
         el.append(b, s); rows.appendChild(el); return el;
       },
       set(el, text, kind) { if (!el) return; el.querySelector('span').textContent = text; if (kind) el.className = 'rx-hr rx-' + kind; },
-      phase(p, label) { phase = p; ph.textContent = label || p; root.dataset.phase = p; },
+      sub(text) { sub.textContent = text; },
+      found() { scanning = false; cancelAnimationFrame(raf); freq.textContent = '1250.0 MHz'; root.classList.add('rx-found'); },
       resolve(v) { resolve = v; },
-      count(el, total, ms) { // frames arriving, counted up in place
+      count(el, total, ms) {
         return new Promise((res) => {
-          if (reduced) { api.set(el, pad(total, 4) + ' / ' + pad(total, 4)); return res(); }
+          if (reduced) { api.set(el, pad(total, 4) + ' / ' + pad(total, 4) + '  no loss'); return res(); }
           const start = performance.now();
           (function step(now) {
             if (!alive()) return res();
@@ -245,13 +301,42 @@
           })(start);
         });
       },
-      start() { size(); draw(performance.now()); dump(); if (!reduced) hexTimer = setInterval(dump, 80); },
-      stop() { cancelAnimationFrame(raf); clearInterval(hexTimer); },
+      start() { if (reduced) { scanning = false; freq.textContent = '1250.0 MHz'; } else scan(performance.now()); dump(); if (!reduced) hexTimer = setInterval(dump, 80); },
+      stop() { scanning = false; cancelAnimationFrame(raf); clearInterval(hexTimer); },
     };
     return api;
   }
 
-  // ---------- the terminal going live ----------
+  // ---------- the route scene: the paths the relay tries, drawn to fit the frame ----------
+  function routeScene(root) {
+    const w = root.clientWidth, h = root.clientHeight, tall = w < 640;
+    const N = tall
+      ? { you: [w / 2, 46], cairn: [w / 2, h * 0.34], vs: [w / 2, h * 0.56], con: [w / 2, h * 0.72], rx: [w / 2, h * 0.88] }
+      : { you: [w * 0.14, h / 2], cairn: [w * 0.45, h / 2], vs: [w * 0.82, h * 0.22], con: [w * 0.82, h / 2], rx: [w * 0.82, h * 0.78] };
+    const L = { you: ['VISITOR TERMINAL', 'public site'], cairn: ['PUBLIC RELAY', 'Cairn'], vs: ['VISITOR SERVICE', 'retired 2171'], con: ['OPERATOR CONSOLE', 'cleared terminals only'], rx: ['RX LOG', 'legacy path  build 2147'] };
+    const bw = tall ? Math.min(240, w - 40) : 164, bh = 44;
+    const box = (k) => { const [x, y] = N[k]; return '<g class="rx-n" data-n="' + k + '"><rect x="' + (x - bw / 2) + '" y="' + (y - bh / 2) + '" width="' + bw + '" height="' + bh + '" rx="2"/><text x="' + x + '" y="' + (y - 4) + '" class="rx-nl">' + L[k][0] + '</text><text x="' + x + '" y="' + (y + 13) + '" class="rx-ns">' + L[k][1] + '</text></g>'; };
+    const path = (a, b, k) => {
+      const [x1, y1] = N[a], [x2, y2] = N[b];
+      const d = tall ? 'M' + x1 + ' ' + (y1 + bh / 2) + ' L' + x2 + ' ' + (y2 - bh / 2) : 'M' + (x1 + bw / 2) + ' ' + y1 + ' C' + ((x1 + x2) / 2) + ' ' + y1 + ' ' + ((x1 + x2) / 2) + ' ' + y2 + ' ' + (x2 - bw / 2) + ' ' + y2;
+      return '<path class="rx-p" data-p="' + k + '" d="' + d + '"/>';
+    };
+    const lines = tall
+      ? [path('you', 'cairn', 'in'), '<path class="rx-p" data-p="vs" d="M' + N.cairn[0] + ' ' + (N.cairn[1] + bh / 2) + ' L' + N.vs[0] + ' ' + (N.vs[1] - bh / 2) + '"/>',
+         '<path class="rx-p" data-p="con" d="M' + (N.cairn[0] - bw / 2 - 14) + ' ' + N.cairn[1] + ' L' + (N.cairn[0] - bw / 2 - 14) + ' ' + N.con[1] + ' L' + (N.con[0] - bw / 2) + ' ' + N.con[1] + '"/>',
+         '<path class="rx-p" data-p="rx" d="M' + (N.cairn[0] + bw / 2 + 14) + ' ' + N.cairn[1] + ' L' + (N.cairn[0] + bw / 2 + 14) + ' ' + N.rx[1] + ' L' + (N.rx[0] + bw / 2) + ' ' + N.rx[1] + '"/>']
+      : [path('you', 'cairn', 'in'), path('cairn', 'vs', 'vs'), path('cairn', 'con', 'con'), path('cairn', 'rx', 'rx')];
+    root.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" aria-hidden="true">' + lines.join('') + ['you', 'cairn', 'vs', 'con', 'rx'].map(box).join('') + '</svg><p class="rx-rstat" aria-live="polite"></p>';
+    const svg = root.querySelector('svg'), stat = root.querySelector('.rx-rstat');
+    root.style.setProperty('--ox', N.rx[0] + 'px'); root.style.setProperty('--oy', N.rx[1] + 'px');
+    return {
+      path(k, state) { const p = svg.querySelector('[data-p="' + k + '"]'); if (p) p.setAttribute('class', 'rx-p ' + state); },
+      node(k, state) { const n = svg.querySelector('[data-n="' + k + '"]'); if (n) n.setAttribute('class', 'rx-n ' + state); },
+      status(text, kind) { stat.textContent = text; stat.className = 'rx-rstat ' + (kind || ''); },
+    };
+  }
+
+  // ---------- the log going live ----------
   function live(sid) {
     if (sid !== seq || !win) return;
     emit({ t: Date.now(), st: 'SYS', text: 'this is not the visitor service', kind: 'warn' });
@@ -264,7 +349,6 @@
     lastSlot = slot;
     old.forEach((l, i) => setTimeout(() => sid === seq && emit(l), reduced ? 0 : i * 18));
     setTimeout(() => { if (sid === seq) timer = setInterval(tick, 250); }, reduced ? 0 : old.length * 18);
-    const b = win.querySelector('.rx-term .rx-close'); if (b) b.focus();
     // after a while the relay notices the terminal; it is the one thing a log can do that a film cannot
     const t = Date.now() + 75000;
     you = [
@@ -283,20 +367,22 @@
     try { logged = JSON.parse(localStorage.getItem(LOGKEY)) || {}; } catch (e) {}
     lastFocus = document.activeElement;
     win = document.createElement('div');
-    win.className = 'rx'; win.setAttribute('role', 'dialog'); win.setAttribute('aria-modal', 'true'); win.setAttribute('aria-labelledby', 'rx-title');
-    win.innerHTML = '<div class="rx-win rx-dial-on">' +
-      '<div class="rx-dial" data-phase="dial"><div class="rx-dial-head"><span>Long Baseline Survey · visitor service</span><span class="rx-phase">dial</span><button type="button" class="rx-close">Hang up</button></div>' +
-        '<canvas aria-hidden="true"></canvas><div class="rx-hs" aria-live="polite"></div><pre class="rx-hex" aria-hidden="true"></pre></div>' +
-      '<div class="rx-term">' +
-        '<div class="rx-head"><strong id="rx-title">Long Baseline Survey · RX LOG</strong><span>relay Cairn · legacy path</span><span class="rx-flag">Restricted · terminal not cleared</span><span class="rx-clock"></span><button type="button" class="rx-close">Disconnect</button></div>' +
+    win.className = 'rx rx-pre'; win.setAttribute('role', 'dialog'); win.setAttribute('aria-modal', 'true'); win.setAttribute('aria-labelledby', 'rx-title');
+    win.innerHTML = '<div class="rx-win" data-stage="call">' +
+      '<canvas class="rx-bg" aria-hidden="true"></canvas>' +
+      '<div class="rx-head"><strong id="rx-title">Long Baseline Survey</strong><span class="rx-stage">visitor service · calling</span><span class="rx-flag">Restricted · not cleared</span><span class="rx-clock"></span><button type="button" class="rx-close">Hang up</button></div>' +
+      '<div class="rx-scene">' +
+        '<div class="rx-call"><div class="rx-readout"><span class="rx-freq">—</span><span class="rx-sub">dialing public relay Cairn</span></div><div class="rx-hs" aria-live="polite"></div><pre class="rx-hex" aria-hidden="true"></pre></div>' +
+        '<div class="rx-route"></div>' +
         '<div class="rx-feed" tabindex="0" aria-label="The receiving log"></div>' +
-        '<div class="rx-foot"><span>Farside · Cairn · Tern · Lantern · Marker Hill · Observatory</span><span class="rx-decode">' + decodeNote() + '</span>' +
-        (DESK ? '<a href="' + DESK + '">Open the receiving desk</a>' : '') + '</div></div>' +
+      '</div>' +
+      '<div class="rx-foot"><span class="rx-fstat">public relay Cairn · 1250.0 MHz</span><span class="rx-decode">' + decodeNote() + '</span>' +
+      (DESK ? '<a href="' + DESK + '">Open the receiving desk</a>' : '') + '</div>' +
       '<i class="rx-sweep" aria-hidden="true"></i></div>';
     feed = win.querySelector('.rx-feed');
     document.body.appendChild(win);
     document.documentElement.classList.add('rx-open');
-    win.querySelectorAll('.rx-close').forEach((b) => b.addEventListener('click', close));
+    win.querySelector('.rx-close').addEventListener('click', close);
     win.addEventListener('click', (e) => { if (e.target === win) close(); });
     win.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); close(); return; }
@@ -309,45 +395,61 @@
         you.sort((a, b) => a.t - b.t);
       }
       if (e.key !== 'Tab') return;
-      const f = [...win.querySelectorAll('button, a, [tabindex="0"]')].filter((el) => el.offsetParent !== null && getComputedStyle(el.closest('.rx-dial, .rx-term')).opacity !== '0'), i = f.indexOf(document.activeElement);
+      const f = [...win.querySelectorAll('button, a, [tabindex="0"]')].filter((el) => el.offsetParent !== null && getComputedStyle(el).opacity !== '0'), i = f.indexOf(document.activeElement);
       if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
     });
     feed.addEventListener('scroll', () => { follow = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40; });
     follow = true;
-    win.querySelector('.rx-dial .rx-close').focus();
+    win.querySelector('.rx-close').focus();
 
-    // the call: a public terminal dials the relay, trains, syncs, is refused the console, and finds an old path into the log that nobody closed
-    const sid = ++seq, W = win.querySelector('.rx-win'), D = dial = dialer(win.querySelector('.rx-dial'), sid);
+    const sid = ++seq, W = win.querySelector('.rx-win'), stageEl = win.querySelector('.rx-stage'), fstat = win.querySelector('.rx-fstat');
+    const F = field(win.querySelector('.rx-bg'), sid), C = callScene(win.querySelector('.rx-call'), sid);
+    scene = { stop() { F.stop(); C.stop(); } };
     const alive = () => sid === seq;
     const step = async (ms, fn) => { await wait(ms); if (alive()) fn(); };
-    D.start();
-    const r1 = D.line('DIAL', 'visitor service  public relay Cairn  calling', 'wait');
-    await step(640, () => D.set(r1, 'visitor service  public relay Cairn  answered', 'sys'));
-    await step(380, () => D.line('CARRIER', '1250.0 MHz  S 0.71  Survey beacon', 'ok'));
-    await step(460, () => { D.phase('train', 'handshake'); D.line('HANDSHAKE', 'LBS/3  training', 'sys'); });
+    const stage = (s, label) => { W.dataset.stage = s; if (label) stageEl.textContent = label; };
+    const onResize = () => { if (alive()) F.resize(); }; addEventListener('resize', onResize);
+    scene.stop = () => { F.stop(); C.stop(); removeEventListener('resize', onResize); };
+
+    // the page recedes; the frame opens on the field
+    await step(60, () => { win.classList.remove('rx-pre'); });
+    await step(500, () => { F.start(); C.start(); });
+
+    // the call
+    const r1 = C.line('DIAL', 'visitor service  public relay Cairn', 'wait');
+    await step(1300, () => { C.set(r1, 'visitor service  public relay Cairn  answered', 'sys'); C.sub('relay answered  searching carrier'); });
+    await step(900, () => { C.found(); F.phase('lock'); C.line('CARRIER', '1250.0 MHz  S 0.71  Survey beacon', 'ok'); C.sub('carrier  Survey beacon  locked'); });
+    await step(700, () => { F.phase('train'); C.line('HANDSHAKE', 'LBS/3  training', 'sys'); C.sub('handshake  LBS/3'); });
     if (!alive()) return;
-    const r2 = D.line('FRAMES', '0000 / 0256', 'sys');
-    await D.count(r2, 256, 1200);
-    await step(160, () => { D.phase('sync', 'sync'); D.line('SYNC', 'locked  drift +0.0012 ms  clocks held', 'ok'); });
+    const r2 = C.line('FRAMES', '0000 / 0256', 'sys');
+    await C.count(r2, 256, 1200);
+    await step(160, () => { F.phase('sync'); C.line('SYNC', 'locked  drift +0.0012 ms  clocks held', 'ok'); C.sub('sync  clocks held'); });
     if (!alive()) return;
-    const t1 = performance.now(); // the dump resolves into plain text while the link holds
-    await new Promise((res) => (function f() { if (!alive()) return res(); const k = reduced ? 1 : Math.min(1, (performance.now() - t1) / 900); D.resolve(0.35 + 0.65 * k); k < 1 ? requestAnimationFrame(f) : res(); })());
-    await step(300, () => { D.phase('sync', 'credential'); D.line('CREDENTIAL', 'none  terminal reads as VISITOR', 'sys'); });
+    const t1 = performance.now();
+    await new Promise((res) => (function f() { if (!alive()) return res(); const k = reduced ? 1 : Math.min(1, (performance.now() - t1) / 900); C.resolve(0.35 + 0.65 * k); k < 1 ? requestAnimationFrame(f) : res(); })());
+    await step(300, () => { C.line('CREDENTIAL', 'none  terminal reads as VISITOR', 'sys'); C.sub('credential  none  VISITOR'); });
+
+    // the route: where this call is actually going
+    await step(900, () => { stage('route', 'routing'); F.phase('route'); });
     if (!alive()) return;
-    let r3, r4;
-    await step(520, () => { D.phase('dial', 'route'); r3 = D.line('ROUTE', 'visitor service', 'wait'); });
-    await step(1100, () => D.set(r3, 'visitor service  NO ANSWER  retired 2171', 'warn'));
-    await step(640, () => { r4 = D.line('ROUTE', 'fallback  operator console', 'wait'); });
-    await step(1000, () => { D.phase('refused', 'refused'); D.set(r4, 'fallback  operator console  NOT PERMITTED', 'bad'); W.classList.add('rx-refused'); });
-    await step(760, () => { W.classList.remove('rx-refused'); D.phase('dial', 'route'); D.line('ROUTE', 'fallback  RX LOG  legacy path  build 2147  never closed  open', 'warn'); });
-    await step(820, () => { D.phase('breach', 'access'); D.line('ACCESS', 'legacy path  READ ONLY  terminal not cleared  session recorded', 'warn'); W.classList.add('rx-breach'); });
-    await step(820, () => { D.stop(); W.classList.remove('rx-dial-on', 'rx-breach'); W.classList.add('rx-live'); });
-    await step(760, () => { const d = win.querySelector('.rx-dial'); if (d) d.remove(); live(sid); });
+    const R = routeScene(win.querySelector('.rx-route'));
+    await step(300, () => { R.path('in', 'on'); R.node('you', 'on'); R.node('cairn', 'on'); R.status('visitor terminal  →  public relay Cairn', ''); });
+    await step(500, () => { R.path('vs', 'try'); R.node('vs', 'try'); R.status('trying  visitor service', 'wait'); fstat.textContent = 'route  visitor service'; });
+    await step(1300, () => { R.path('vs', 'dead'); R.node('vs', 'dead'); R.status('visitor service  NO ANSWER  retired 2171', 'warn'); });
+    await step(700, () => { R.path('con', 'try'); R.node('con', 'try'); R.status('fallback  operator console', 'wait'); fstat.textContent = 'route  fallback  operator console'; });
+    await step(1200, () => { R.path('con', 'bad'); R.node('con', 'bad'); R.status('operator console  NOT PERMITTED  terminal not cleared', 'bad'); F.phase('refused'); W.classList.add('rx-refused'); });
+    await step(900, () => { W.classList.remove('rx-refused'); F.phase('route'); R.path('rx', 'try'); R.node('rx', 'try'); R.status('fallback  RX LOG  legacy path', 'wait'); fstat.textContent = 'route  fallback  RX LOG  legacy path  build 2147'; });
+    await step(1100, () => { R.path('rx', 'open'); R.node('rx', 'open'); R.status('legacy path  never closed  OPEN  READ ONLY  session recorded', 'warn'); F.phase('breach'); W.classList.add('rx-breach'); stage('route', 'RX LOG · legacy path'); });
+
+    // the breach: through the open path and into the log
+    await step(1000, () => { W.classList.remove('rx-breach'); stage('breach'); });
+    await step(800, () => { stage('live', 'RX LOG · relay Cairn'); F.phase('live'); win.querySelector('.rx-close').textContent = 'Disconnect'; fstat.textContent = 'Farside · Cairn · Tern · Lantern · Marker Hill · Observatory'; });
+    await step(700, () => { live(sid); });
   }
   function close() {
     if (!win) return;
     seq++; clearInterval(timer); timer = 0; pending = []; you = [];
-    if (dial) { dial.stop(); dial = null; }
+    if (scene) { scene.stop(); scene = null; }
     win.remove(); win = feed = null;
     document.documentElement.classList.remove('rx-open');
     if (lastFocus && lastFocus.focus) lastFocus.focus();
