@@ -1,4 +1,4 @@
-// OTHER SIGNALS roadmap: send a signal (one vote per item, toggled), the signal board, keep-me-posted.
+// OTHER SIGNALS roadmap: vote for a project (one vote per item, toggled), the board, keep-me-posted.
 // Rank and share are real. Raw counts appear only once the threshold is reached. No dependencies.
 (function () {
   var root = document.querySelector('.rm');
@@ -15,6 +15,7 @@
   var leadTitle = root.querySelector('[data-lead-title]'), leadPct = root.querySelector('[data-lead-pct]');
   var leadSub = root.querySelector('[data-lead-sub]'), leadLink = root.querySelector('[data-lead-link]');
   var emptyLead = leadTitle ? leadTitle.textContent : '';
+  var mineCount = root.querySelector('[data-mine-count]');
   var mine = {}, busy = false, leadId = null;
 
   // One anonymous id per browser. It is the only thing the board knows about you.
@@ -33,7 +34,8 @@
     var title = card && card.querySelector('h3');
     leadTitle.textContent = title ? title.textContent : emptyLead;
     leadPct.textContent = id ? p + '%' : '–';
-    leadSub.textContent = id ? 'of all signals' : '';
+    leadSub.textContent = id ? 'of the vote' : '';
+    if (leadPct.parentNode) leadPct.parentNode.hidden = !id;
     if (leadLink) { leadLink.hidden = !id; if (id) leadLink.href = '#rm-' + id; }
     if (id === leadId || !leadImg) return;
     leadId = id;
@@ -47,7 +49,8 @@
   }
 
   function render(t) {
-    var items = t.items || {}, total = t.total || 0;
+    // Share is taken over the projects on this page; votes for anything retired from it do not count.
+    var items = t.items || {}, total = ids.reduce(function (s, id) { return s + (items[id] || 0); }, 0);
     mine = {};
     (t.mine || []).forEach(function (id) { mine[id] = true; });
     // Dense ranking: equal shares share a rank. Zero signals ranks last and shows no number.
@@ -68,6 +71,7 @@
         if (bar) bar.style.width = p + '%';
         el.classList.toggle('rm-top', rank[id] === 1 && n > 0);
         el.classList.toggle('rm-mine', !!mine[id]);
+        el.classList.toggle('rm-ranked', rank[id] > 0);
         el.classList.toggle('rm-r1', rank[id] === 1);
         el.classList.toggle('rm-r2', rank[id] === 2);
         el.classList.toggle('rm-r3', rank[id] === 3);
@@ -76,9 +80,15 @@
     buttons.forEach(function (b) {
       var on = !!mine[b.dataset.vote];
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.querySelector('.rm-label').textContent = on ? 'Signal sent' : 'Send a signal';
+      b.querySelector('.rm-label').textContent = on ? (b.dataset.on || 'Voted') : (b.dataset.off || 'Vote for this');
+      b.title = on ? 'Click again to take your vote back' : '';
       b.disabled = false;
     });
+    if (mineCount) {
+      var k = Object.keys(mine).length;
+      mineCount.hidden = !k;
+      mineCount.textContent = k ? 'You have voted for ' + k + ' of ' + ids.length + ' projects. Your picks are marked.' : '';
+    }
     if (rankList) sorted.forEach(function (id) {
       var li = rankList.querySelector('[data-rank-item="' + id + '"]');
       if (li) rankList.appendChild(li);
@@ -86,9 +96,9 @@
     var top = sorted[0];
     setLead(items[top] ? top : null, pct(items[top] || 0, total), total);
     if (totalEl) {
-      if (!total) totalEl.textContent = 'No signals yet. Yours would be the first.';
-      else if (total < threshold) totalEl.textContent = 'Ranked by share of all signals received. Counts appear once ' + threshold + ' are in.';
-      else totalEl.textContent = total.toLocaleString() + ' signals from ' + (t.voters || 0).toLocaleString() + ' visitors, ranked by share.';
+      if (!total) totalEl.textContent = 'No votes yet. Yours would be the first.';
+      else if (total < threshold) totalEl.textContent = 'Ranked by share of all votes. Counts appear once ' + threshold + ' are in.';
+      else totalEl.textContent = total.toLocaleString() + ' votes from ' + (t.voters || 0).toLocaleString() + ' visitors, ranked by share.';
     }
     root.classList.add('rm-live');
   }
@@ -111,7 +121,7 @@
       b.disabled = true;
       call('/vote', { voter: voter, item: id, on: on }).then(render).catch(function (err) {
         b.disabled = false;
-        if (err && err.error === 'too many') { if (totalEl) totalEl.textContent = 'That is enough new signals from this address for today.'; }
+        if (err && err.error === 'too many') { if (totalEl) totalEl.textContent = 'That is enough new votes from this address for today.'; }
         else offline();
       }).then(function () { busy = false; });
     });

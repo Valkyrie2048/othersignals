@@ -133,7 +133,7 @@
   const clock = (ms) => { const d = new Date(ms); return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds()); };
   const stamp = (ms) => { const d = new Date(ms); return '2189-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + '  ' + clock(ms) + ' UTC'; };
   const wait = (ms) => new Promise((res) => setTimeout(res, reduced ? 0 : ms));
-  let win = null, feed = null, dial = null, timer = 0, seq = 0, lastSlot = 0, pending = [], opened = 0, you = [], follow = true, lastFocus = null;
+  let win = null, feed = null, dial = null, timer = 0, seq = 0, keyed = false, lastSlot = 0, pending = [], opened = 0, you = [], follow = true, lastFocus = null;
 
   function row(l) {
     const el = document.createElement('div');
@@ -254,6 +254,7 @@
   // ---------- the terminal going live ----------
   function live(sid) {
     if (sid !== seq || !win) return;
+    emit({ t: Date.now(), st: 'SYS', text: 'this is not the visitor service', kind: 'warn' });
     emit({ t: Date.now(), st: 'SYS', text: 'session attached  legacy path  READ ONLY  recorded  backfill ' + Math.round(BACKFILL * SLOT / 60000) + ' min', kind: 'warn' });
     const slot = Math.floor(Date.now() / SLOT), back = [];
     for (let k = slot - BACKFILL; k <= slot; k++) back.push(...linesAt(k));
@@ -270,7 +271,10 @@
       { t, st: 'CAIRN', who: 'RK', text: 'Who is on the public relay?', kind: 'chat' },
       { t: t + 5000, st: 'SYS', text: 'visitor terminal  legacy path  not cleared  attached 1 min  session ' + opened, kind: 'you' },
       { t: t + 11000, st: 'CAIRN', who: 'RK', text: opened > 2 ? 'Same one as before. Leave it. Visitors welcome.' : 'Leave it. Visitors welcome.', kind: 'chat' },
+      { t: t + 165000, st: 'SYS', text: 'visitor terminal  attached 4 min  session recorded  review queued', kind: 'you' },
+      { t: t + 172000, st: 'CAIRN', who: 'RK', text: 'Still there. Fine. Read what you like. It is all in the logbook anyway.', kind: 'chat' },
     ];
+    keyed = false;
   }
 
   async function open() {
@@ -281,7 +285,7 @@
     win = document.createElement('div');
     win.className = 'rx'; win.setAttribute('role', 'dialog'); win.setAttribute('aria-modal', 'true'); win.setAttribute('aria-labelledby', 'rx-title');
     win.innerHTML = '<div class="rx-win rx-dial-on">' +
-      '<div class="rx-dial" data-phase="dial"><div class="rx-dial-head"><span>Long Baseline Survey · public relay</span><span class="rx-phase">dial</span><button type="button" class="rx-close">Hang up</button></div>' +
+      '<div class="rx-dial" data-phase="dial"><div class="rx-dial-head"><span>Long Baseline Survey · visitor service</span><span class="rx-phase">dial</span><button type="button" class="rx-close">Hang up</button></div>' +
         '<canvas aria-hidden="true"></canvas><div class="rx-hs" aria-live="polite"></div><pre class="rx-hex" aria-hidden="true"></pre></div>' +
       '<div class="rx-term">' +
         '<div class="rx-head"><strong id="rx-title">Long Baseline Survey · RX LOG</strong><span>relay Cairn · legacy path</span><span class="rx-flag">Restricted · terminal not cleared</span><span class="rx-clock"></span><button type="button" class="rx-close">Disconnect</button></div>' +
@@ -296,6 +300,14 @@
     win.addEventListener('click', (e) => { if (e.target === win) close(); });
     win.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey && timer && !keyed && !e.target.closest('a, button')) { // someone tried to type into the log
+        keyed = true; const t = Date.now();
+        emit({ t, st: 'SYS', text: 'input refused  legacy path is READ ONLY  keystroke logged', kind: 'warn' });
+        you.push({ t: t + 6000, st: 'CAIRN', who: 'RK', text: 'Did someone just try to key the relay?', kind: 'chat' },
+          { t: t + 11000, st: 'FARSIDE', who: 'OM', text: 'Not from here.', kind: 'chat' },
+          { t: t + 17000, st: 'CAIRN', who: 'RK', text: 'Visitor terminal. It cannot send. Leave it.', kind: 'chat' });
+        you.sort((a, b) => a.t - b.t);
+      }
       if (e.key !== 'Tab') return;
       const f = [...win.querySelectorAll('button, a, [tabindex="0"]')].filter((el) => el.offsetParent !== null && getComputedStyle(el.closest('.rx-dial, .rx-term')).opacity !== '0'), i = f.indexOf(document.activeElement);
       if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
@@ -309,8 +321,8 @@
     const alive = () => sid === seq;
     const step = async (ms, fn) => { await wait(ms); if (alive()) fn(); };
     D.start();
-    const r1 = D.line('DIAL', 'public relay  Cairn  calling', 'sys');
-    await step(560, () => D.set(r1, 'public relay  Cairn  answered'));
+    const r1 = D.line('DIAL', 'visitor service  public relay Cairn  calling', 'wait');
+    await step(640, () => D.set(r1, 'visitor service  public relay Cairn  answered', 'sys'));
     await step(380, () => D.line('CARRIER', '1250.0 MHz  S 0.71  Survey beacon', 'ok'));
     await step(460, () => { D.phase('train', 'handshake'); D.line('HANDSHAKE', 'LBS/3  training', 'sys'); });
     if (!alive()) return;
@@ -322,10 +334,12 @@
     await new Promise((res) => (function f() { if (!alive()) return res(); const k = reduced ? 1 : Math.min(1, (performance.now() - t1) / 900); D.resolve(0.35 + 0.65 * k); k < 1 ? requestAnimationFrame(f) : res(); })());
     await step(300, () => { D.phase('sync', 'credential'); D.line('CREDENTIAL', 'none  terminal reads as VISITOR', 'sys'); });
     if (!alive()) return;
-    let r3;
-    await step(520, () => { r3 = D.line('ROUTE', 'operator console  checking', 'sys'); });
-    await step(1000, () => { D.phase('refused', 'refused'); D.set(r3, 'operator console  NOT PERMITTED', 'bad'); W.classList.add('rx-refused'); });
-    await step(760, () => { W.classList.remove('rx-refused'); D.phase('dial', 'route'); D.line('ROUTE', 'legacy path  RX LOG  build 2147  never closed  open', 'warn'); });
+    let r3, r4;
+    await step(520, () => { D.phase('dial', 'route'); r3 = D.line('ROUTE', 'visitor service', 'wait'); });
+    await step(1100, () => D.set(r3, 'visitor service  NO ANSWER  retired 2171', 'warn'));
+    await step(640, () => { r4 = D.line('ROUTE', 'fallback  operator console', 'wait'); });
+    await step(1000, () => { D.phase('refused', 'refused'); D.set(r4, 'fallback  operator console  NOT PERMITTED', 'bad'); W.classList.add('rx-refused'); });
+    await step(760, () => { W.classList.remove('rx-refused'); D.phase('dial', 'route'); D.line('ROUTE', 'fallback  RX LOG  legacy path  build 2147  never closed  open', 'warn'); });
     await step(820, () => { D.phase('breach', 'access'); D.line('ACCESS', 'legacy path  READ ONLY  terminal not cleared  session recorded', 'warn'); W.classList.add('rx-breach'); });
     await step(820, () => { D.stop(); W.classList.remove('rx-dial-on', 'rx-breach'); W.classList.add('rx-live'); });
     await step(760, () => { const d = win.querySelector('.rx-dial'); if (d) d.remove(); live(sid); });
