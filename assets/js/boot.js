@@ -1,4 +1,4 @@
-/* BOOT: the Survey acquiring the carrier, once, on a visitor's first arrival at the home page.
+/* BOOT: the Survey acquiring the carrier, once per browser session, on arrival at the home page.
    The page is already rendered underneath; this is an overlay the inline <head> script holds up (html.boot) so the hero never flashes first.
    Sweep: scan, carrier, lock, frames, sync, the hex resolving into the title, the title, then a scan line wipes the overlay away
    and the hero's own entrance plays. Any click, key, wheel or touch cuts to the reveal. Replay with #boot or ?boot.
@@ -8,7 +8,7 @@
   if (!ob || !root.classList.contains('boot')) { if (ob) ob.remove(); return; }
   const SEEN = 'os-boot-v1';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  try { localStorage.setItem(SEEN, String(Date.now())); } catch (e) {}
+  try { sessionStorage.setItem(SEEN, String(Date.now())); } catch (e) {}
 
   const cv = ob.querySelector('canvas'), ctx = cv.getContext('2d'), hex = ob.querySelector('.rx-hex'), rows = ob.querySelector('.rx-hs'), ph = ob.querySelector('.rx-phase');
   const PLAIN = 'OTHER SIGNALS  SEASON ONE  NOT EVERY RELATIONSHIP BEGINS ON EARTH  SOME BEGIN WITH A SIGNAL  ';
