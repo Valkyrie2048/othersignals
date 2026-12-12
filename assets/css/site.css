@@ -861,9 +861,13 @@ body > .site-head, body > main, body > .site-foot { transition: transform 1.4s c
 .rx-flag { color: var(--rx-bad); border: 1px solid rgba(255, 92, 77, .6); padding: .1rem .5rem; }
 .rx-flag, .rx-clock, .rx-decode, .rx-foot a { display: none; }
 .rx-win[data-stage="breach"] .rx-flag, .rx-win[data-stage="live"] .rx-flag, .rx-win[data-stage="live"] .rx-clock, .rx-win[data-stage="live"] .rx-decode, .rx-win[data-stage="live"] .rx-foot a { display: inline-flex; }
-.rx-win:not([data-stage="live"]) .rx-head .rx-close { margin-left: auto; }
 .rx-close { all: unset; cursor: pointer; color: var(--rx-acc); border: 1px solid var(--rx-line); padding: 0 .7rem; min-height: 32px; display: inline-flex; align-items: center; letter-spacing: .14em; text-transform: uppercase; font-size: 10.5px; white-space: nowrap; }
 .rx-close:hover, .rx-close:focus-visible { background: rgba(116, 213, 230, .12); border-color: var(--rx-acc); outline: none; }
+.rx-sound { all: unset; cursor: pointer; color: var(--rx-dim); padding: 0 .6rem; min-height: 32px; display: inline-flex; align-items: center; gap: .5em; letter-spacing: .14em; text-transform: uppercase; font-size: 10.5px; white-space: nowrap; }
+.rx-sound::before { content: ""; width: 6px; height: 6px; border-radius: 50%; border: 1px solid currentColor; }
+.rx-sound[aria-pressed="true"] { color: var(--rx-acc); } .rx-sound[aria-pressed="true"]::before { background: currentColor; box-shadow: 0 0 8px currentColor; }
+.rx-sound:hover, .rx-sound:focus-visible { color: var(--rx-fg); outline: none; }
+.rx-win:not([data-stage="live"]) .rx-head .rx-sound { margin-left: auto; }
 .rx-fstat { color: var(--rx-dim); }
 .rx-foot a { color: var(--rx-acc); text-decoration: none; border-bottom: 1px dotted currentColor; padding-block: .5rem; }
 /* scenes: one shows at a time, arriving from slightly behind and leaving into blur */
@@ -932,11 +936,13 @@ body > .site-head, body > main, body > .site-foot { transition: transform 1.4s c
 @keyframes rx-in { from { opacity: 0; transform: translateY(3px); } }
 @media (max-width: 720px) {
   .rx-win { width: 100vw; height: 100dvh; border: 0; font-size: 11.5px; }
-  .rx-head { display: grid; grid-template-columns: 1fr auto; gap: .5rem .8rem; align-items: center; padding: max(.7rem, env(safe-area-inset-top)) .8rem .6rem; }
+  .rx-head { display: grid; grid-template-columns: 1fr auto auto; gap: .5rem .6rem; align-items: center; padding: max(.7rem, env(safe-area-inset-top)) .8rem .6rem; }
+  .rx-head strong { grid-area: 1 / 1; }
   .rx-head .rx-stage { grid-column: 1 / -1; }
   .rx-head .rx-flag { grid-column: 1 / -1; justify-self: start; white-space: nowrap; font-size: 9.5px; letter-spacing: .1em; }
   .rx-head .rx-clock { grid-column: 1 / -1; margin-left: 0; font-size: 10px; }
-  .rx-head .rx-close { grid-column: 2; grid-row: 1; }
+  .rx-head .rx-sound { grid-area: 1 / 2; margin-left: 0; padding: 0 .3rem; }
+  .rx-head .rx-close { grid-area: 1 / 3; }
   .rx-foot { padding: .6rem .8rem max(.6rem, env(safe-area-inset-bottom)); gap: .25rem 1rem; }
   .rx-win[data-stage="live"] .rx-fstat { display: none; }
   .rx-call { grid-template-columns: 1fr; grid-template-rows: 1fr auto auto; padding: 0 .9rem .8rem; gap: .6rem 0; }
@@ -1173,16 +1179,18 @@ html:not(.js) .rm-board, html:not(.js) .rm-vote, html:not(.js) .rm-notify { disp
 @media (max-width: 640px) { .cr-tier > header { grid-template-columns: 1fr; gap: .3rem; } }
 
 /* BOOT: the Survey acquiring the carrier on a first visit to the home page (assets/js/boot.js).
-   The inline <head> script sets html.boot before first paint, so the cover is up before the hero can flash; boot.js takes over, then wipes it. */
+   The inline <head> script sets html.boot before first paint, so the overlay is up before the hero can flash; boot.js runs it, then wipes it. */
 html.boot { overflow: hidden; }
-html.boot::before { content: ""; position: fixed; inset: 0; z-index: 98; background: #04070d; }
 html.boot .hero-art, html.boot .hero-text > *, html.boot .scroll-cue span { animation-play-state: paused; } /* the hero's entrance waits for the reveal */
 .ob { --rx-bg: #04070d; --rx-fg: #d4e4ea; --rx-dim: #5d7686; --rx-acc: #74d5e6; --rx-sig: #8ae9c5; --rx-bad: #ff5c4d; --rx-line: rgba(116, 213, 230, .26);
   position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; overflow: hidden; background: var(--rx-bg); color: var(--rx-fg); font: 12px/1.5 var(--mono); }
 .ob[hidden] { display: none; }
+html.boot .ob[hidden] { display: grid; } /* on screen from the first paint, before boot.js runs; body is a stacking context, so a cover on html would sit above it */
 .ob::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 3px), radial-gradient(120% 90% at 50% 0%, transparent 60%, rgba(0, 0, 0, .45)); }
 .ob-panel { position: relative; z-index: 2; width: min(580px, 100vw); display: grid; grid-template-rows: auto 96px auto auto; gap: .8rem; padding: 1rem 1.2rem; transition: opacity .5s ease, transform .5s ease; }
 .ob-panel canvas { display: block; width: 100%; height: 96px; border-bottom: 1px solid var(--rx-line); }
+.ob .rx-dial-head { display: flex; align-items: center; gap: 1rem; font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--rx-dim); }
+.ob .rx-phase { margin-left: auto; }
 .ob .rx-hs { min-height: 8.4em; }
 .ob .rx-hex { align-self: start; }
 .ob[data-phase="answer"] .rx-phase { color: var(--rx-bad); }
