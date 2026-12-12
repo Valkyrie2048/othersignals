@@ -664,3 +664,6 @@ main > .support { width: calc(100% - 2.5rem); max-width: var(--wrap); margin: 1r
   .dl a, .marks a { min-height: 40px; display: inline-flex; align-items: center; }
 }
 .x-text .tz-desc { color: var(--text); font-size: 1.02rem; }
+/* a trailer that is not out yet is always shown diminished */
+.slate .slate-bg { opacity: .2; filter: grayscale(1); }
+.slate { background: #070b18; }
