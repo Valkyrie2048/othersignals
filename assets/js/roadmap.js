@@ -1,4 +1,4 @@
-// OTHER SIGNALS roadmap: send a signal (one vote per item, toggled), live signal board, keep-me-posted.
+// OTHER SIGNALS roadmap: send a signal (one vote per item, toggled), the signal board, keep-me-posted.
 // Rank and share are real. Raw counts appear only once the threshold is reached. No dependencies.
 (function () {
   var root = document.querySelector('.rm');
@@ -9,7 +9,13 @@
   var ids = buttons.map(function (b) { return b.dataset.vote; });
   var totalEl = root.querySelector('[data-total]');
   var rankList = root.querySelector('[data-rank]');
-  var mine = {}, busy = false;
+  var lead = root.querySelector('[data-lead]');
+  var leadImg = lead && lead.querySelector('img');
+  var leadDefault = leadImg && { src: leadImg.src, srcset: leadImg.srcset, alt: leadImg.alt };
+  var leadTitle = root.querySelector('[data-lead-title]'), leadPct = root.querySelector('[data-lead-pct]');
+  var leadSub = root.querySelector('[data-lead-sub]'), leadLink = root.querySelector('[data-lead-link]');
+  var emptyLead = leadTitle ? leadTitle.textContent : '';
+  var mine = {}, busy = false, leadId = null;
 
   // One anonymous id per browser. It is the only thing the board knows about you.
   var KEY = 'os-voter', voter = '';
@@ -20,6 +26,25 @@
   }
 
   function pct(n, total) { return total ? Math.round(100 * n / total) : 0; }
+
+  function setLead(id, p, total) {
+    if (!lead) return;
+    var card = id && document.getElementById('rm-' + id);
+    var title = card && card.querySelector('h3');
+    leadTitle.textContent = title ? title.textContent : emptyLead;
+    leadPct.textContent = id ? p + '%' : '–';
+    leadSub.textContent = id ? 'of all signals' : '';
+    if (leadLink) { leadLink.hidden = !id; if (id) leadLink.href = '#rm-' + id; }
+    if (id === leadId || !leadImg) return;
+    leadId = id;
+    var pic = card && card.querySelector('.rm-pic');
+    var next = pic ? { src: pic.currentSrc || pic.src, srcset: pic.srcset, alt: pic.alt } : leadDefault;
+    leadImg.style.opacity = '0';
+    setTimeout(function () {
+      leadImg.srcset = next.srcset; leadImg.src = next.src; leadImg.alt = next.alt;
+      leadImg.style.opacity = '';
+    }, 250);
+  }
 
   function render(t) {
     var items = t.items || {}, total = t.total || 0;
@@ -43,6 +68,9 @@
         if (bar) bar.style.width = p + '%';
         el.classList.toggle('rm-top', rank[id] === 1 && n > 0);
         el.classList.toggle('rm-mine', !!mine[id]);
+        el.classList.toggle('rm-r1', rank[id] === 1);
+        el.classList.toggle('rm-r2', rank[id] === 2);
+        el.classList.toggle('rm-r3', rank[id] === 3);
       });
     });
     buttons.forEach(function (b) {
@@ -55,6 +83,8 @@
       var li = rankList.querySelector('[data-rank-item="' + id + '"]');
       if (li) rankList.appendChild(li);
     });
+    var top = sorted[0];
+    setLead(items[top] ? top : null, pct(items[top] || 0, total), total);
     if (totalEl) {
       if (!total) totalEl.textContent = 'No signals yet. Yours would be the first.';
       else if (total < threshold) totalEl.textContent = 'Ranked by share of all signals received. Counts appear once ' + threshold + ' are in.';
