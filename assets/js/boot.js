@@ -1,4 +1,4 @@
-/* BOOT: an incoming transmission, once per browser session, on arrival at the home page.
+/* BOOT: an incoming transmission, once per browser session, on arrival at the home page; a reload replays it.
    Shaped on the Transmission teaser (Signal One Promos/Versions/build/transmission.py): a typed terminal over a trace that
    tears apart in a glitch, the receiving frame (HUD corners, snow, a reticle of rings steadying as the decode climbs), a lock,
    and the title fighting through the same glitch until it holds, before a scan line wipes to the hero.
