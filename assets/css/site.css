@@ -715,3 +715,13 @@ main > .support { position: relative; overflow: hidden; width: 100%; max-width: 
 .mk-roles { font: .78rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0; }
 .x-grid.expr img { aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 20%; }
 @media (max-width: 699px) { .x-grid.expr { grid-template-columns: 1fr 1fr; gap: .7rem; } .x-grid.expr .x-text { padding: .7rem .8rem; } }
+
+/* home: the browser game */
+.game { display: grid; gap: 1.6rem; align-items: center; padding-bottom: 4rem; }
+.game-art { display: block; border: 1px solid var(--line); transition: border-color .2s; }
+.game-art:hover { border-color: rgba(242, 165, 74, .55); }
+.game-art img { display: block; width: 100%; height: auto; }
+.game-text .kicker { color: var(--amber); margin: 0 0 .6em; }
+.game-text h2 { font-size: clamp(1.7rem, 3.6vw, 2.6rem); font-weight: 300; letter-spacing: .01em; margin: 0; }
+.game-text > p:not(.kicker) { max-width: 30em; margin: .9em 0 1.6em; color: #dbe2ef; }
+@media (min-width: 860px) { .game { grid-template-columns: 1.15fr 1fr; gap: 2.6rem; } }
