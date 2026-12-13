@@ -85,7 +85,7 @@
       b.disabled = false;
     });
     if (mineCount) {
-      var k = Object.keys(mine).length;
+      var k = ids.filter(function (id) { return mine[id]; }).length; // votes for projects no longer on the board do not count
       mineCount.hidden = !k;
       mineCount.textContent = k ? 'You have voted for ' + k + ' of ' + ids.length + ' projects. Your picks are marked.' : '';
     }

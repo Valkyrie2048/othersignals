@@ -15,7 +15,7 @@
   try { history.scrollRestoration = 'manual'; } catch (e) {}
   scrollTo(0, 0);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SLOW = 1.35; // the whole sequence, a third slower than the teaser's clock
+  const SLOW = 1.5; // the whole sequence, half as slow again as the teaser's clock
   const cv = ob.querySelector('canvas'), ctx = cv.getContext('2d');
   const dec = ob.querySelector('.ob-dec'), tc = ob.querySelector('.ob-tc'), status = ob.querySelector('.ob-status'), sndBtn = ob.querySelector('.ob-sound');
   const rnd = Math.random, pad = (n, w = 2) => String(Math.floor(n)).padStart(w, '0');
@@ -29,7 +29,7 @@
   const CYAN = '116,213,230', SANS = '"Avenir Next", Avenir, "Helvetica Neue", "Segoe UI", system-ui, sans-serif', MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
   const LINES = ['> INCOMING TRANSMISSION', '> ORIGIN .......... UNKNOWN', '> CARRIER ......... 1318.5 Hz', '> SIGNAL STRENGTH . ██████░░░░', '> DECODING'];
   const STARTS = [0.15, 0.6, 1.05, 1.5, 1.95], CPS = 36, TERM_END = 2.35, TERM_GLITCH = 0.35;
-  let phase = 'term', done = false, raf = 0, t0 = performance.now(), tune = 0, noise = 1, flare = 0, g = 0, W = 0, H = 0, dpr = 1, typed = 0, burstOn = false;
+  let phase = 'term', done = false, raf = 0, t0 = performance.now(), tune = 0, noise = 1, flare = 0, g = 0, W = 0, H = 0, dpr = 1, typed = 0, burstOn = false, armed = false; // armed: the browser held the sound back until a touch
 
   // ---------- sound: synthesised in the RX LOG's voice; nothing is loaded ----------
   const SNDKEY = 'os-rxlog-sound';
@@ -63,8 +63,8 @@
     if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return Promise.resolve(false); ac = new A(); master = ac.createGain(); master.gain.value = .9; master.connect(ac.destination); }
     return ac.resume().then(() => { sceneSound(); label(); return ac.state === 'running'; }, () => false);
   }
-  function label() { if (!sndBtn) return; const on = ok(); sndBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); sndBtn.textContent = !soundOn ? 'Sound off' : on ? 'Sound on' : 'Tap for sound'; }
-  function stopAudio(fast) { if (!ac) return; const tc = fast ? .25 : 1; master.gain.setTargetAtTime(0.0001, now(), tc); setTimeout(() => { [bed, hum, modem, chord, pad2].forEach((h) => h && h.off(.1)); setTimeout(() => ac.close().catch(() => {}), 600); }, tc * 4000); }
+  function label() { if (!sndBtn) return; const on = ok(); if (on) armed = false; sndBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); sndBtn.textContent = !soundOn ? 'Sound off' : on ? 'Sound on' : 'Tap for sound'; ob.classList.toggle('ob-armed', armed && !on); }
+  function stopAudio(fast) { if (!ac) return; const tc = fast ? .25 : 1.3; master.gain.setTargetAtTime(0.0001, now(), tc); setTimeout(() => { [bed, hum, modem, chord, pad2].forEach((h) => h && h.off(.1)); setTimeout(() => ac.close().catch(() => {}), 600); }, tc * 4000); }
   if (sndBtn) {
     label();
     sndBtn.addEventListener('click', (e) => {
@@ -84,9 +84,35 @@
     snow.width = 320; snow.height = Math.max(1, Math.round(320 * H / W));
     drawTitle();
   }
-  function drawTitle() { // OTHER SIGNALS as the hero sets it: the ringed O, then the letters, spaced wide
+  function drawTitle() { // OTHER SIGNALS exactly where the hero sets it: measured from the page underneath, so the wipe lands on itself
     title.width = W; title.height = H;
-    const c = title.getContext('2d'), px = Math.min(Math.max(28.8, innerWidth * 0.063), 83.2) * dpr, sp = (innerWidth <= 640 ? 0.2 : 0.26) * px;
+    const c = title.getContext('2d'), h1 = document.querySelector('.hero h1 > span'), ring = h1 && h1.querySelector('.o-ring');
+    if (!h1 || !ring) return drawTitleCentred(c);
+    root.classList.add('ob-measure'); // the hero's entrance is paused at its first frame; measure it at rest
+    const cs = getComputedStyle(h1), px = parseFloat(cs.fontSize), ls = parseFloat(cs.letterSpacing) || 0;
+    const font = cs.fontWeight + ' ' + (px * dpr) + 'px ' + cs.fontFamily, color = cs.color, rr = ring.getBoundingClientRect(), words = [];
+    h1.childNodes.forEach((n) => { if (n.nodeType === 3 && n.textContent.trim()) { const r = document.createRange(); r.selectNodeContents(n); words.push([n.textContent, r.getBoundingClientRect()]); } });
+    root.classList.remove('ob-measure');
+    if (!rr.width || !words.length) return drawTitleCentred(c);
+    c.clearRect(0, 0, W, H);
+    // the ring, as the SVG draws it (viewBox 40: r 15.6, strokes 5.6 and 3.5, dot 1.7), with its drop-shadow glow
+    const k = rr.width / 40 * dpr, cx = (rr.left + rr.width / 2) * dpr, cy = (rr.top + rr.height / 2) * dpr;
+    c.save(); c.lineWidth = 5.6 * k; c.strokeStyle = '#ff8a1e'; c.shadowColor = 'rgba(255,110,20,.6)'; c.shadowBlur = 0.42 * px * dpr;
+    c.beginPath(); c.arc(cx, cy, 15.6 * k, 0, Math.PI * 2); c.stroke(); c.shadowColor = 'rgba(255,138,30,.95)'; c.shadowBlur = 0.1 * px * dpr; c.stroke();
+    c.lineWidth = 3.5 * k; c.strokeStyle = '#ffe7a6'; c.shadowBlur = 0; c.stroke();
+    c.shadowColor = '#9fd0ff'; c.shadowBlur = 0.05 * px * dpr; c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, cy, 1.7 * k, 0, Math.PI * 2); c.fill(); c.restore();
+    // the words at their own boxes; the baseline sits where line-height 1 puts it
+    c.font = font; c.fillStyle = color; c.textBaseline = 'alphabetic';
+    const m = c.measureText('H'), A = m.fontBoundingBoxAscent, D = m.fontBoundingBoxDescent;
+    const spaced = 'letterSpacing' in c; if (spaced) c.letterSpacing = (ls * dpr) + 'px';
+    words.forEach(([txt, r]) => {
+      const y = (A != null && D != null) ? r.top * dpr + (r.height * dpr - (A + D)) / 2 + A : (r.top + r.height * 0.72) * dpr;
+      let x = r.left * dpr;
+      if (spaced) c.fillText(txt, x, y); else for (const ch of txt) { c.fillText(ch, x, y); x += c.measureText(ch).width + ls * dpr; }
+    });
+  }
+  function drawTitleCentred(c) { // the title on its own, for a page without the hero
+    const px = Math.min(Math.max(28.8, innerWidth * 0.063), 83.2) * dpr, sp = (innerWidth <= 640 ? 0.2 : 0.26) * px;
     c.clearRect(0, 0, W, H); c.font = '400 ' + px + 'px ' + SANS; c.textBaseline = 'middle'; c.fillStyle = '#e9edf5';
     const ring = 0.88 * px, gap = 0.42 * px, words = ['THER', 'SIGNALS'];
     const widths = words.map((w) => [...w].reduce((a, ch) => a + c.measureText(ch).width + sp, 0));
@@ -97,8 +123,7 @@
     c.beginPath(); c.arc(cx, y, r * 0.78, 0, Math.PI * 2); c.stroke();
     c.lineWidth = 0.08 * px; c.strokeStyle = '#ffe7a6'; c.shadowBlur = 0.12 * px; c.stroke();
     c.shadowColor = '#9fd0ff'; c.shadowBlur = 0.1 * px; c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, y, 0.045 * px, 0, Math.PI * 2); c.fill(); c.restore();
-    x += ring + 0.26 * px;
-    c.shadowColor = 'rgba(' + CYAN + ',.35)'; c.shadowBlur = 0.35 * px; c.fillStyle = '#e9edf5';
+    x += ring + 0.26 * px; c.fillStyle = '#e9edf5';
     words.forEach((w, i) => { for (const ch of w) { c.fillText(ch, x, y); x += c.measureText(ch).width + sp; } if (!i) x += gap - sp; });
   }
   function drawSnow(c, t) { // coarse noise scaled up without smoothing, a rolling bar and the odd tear, fading with the tune
@@ -197,16 +222,21 @@
     stopAudio(fast);
     scrollTo({ top: 0, left: 0, behavior: 'instant' });
     ob.classList.add('ob-out'); if (fast) ob.classList.add('ob-fast');
-    root.classList.remove('boot');
+    root.classList.add('booted'); root.classList.remove('boot'); // booted: the hero title is already in place under the wipe
     const end = () => { ob.remove(); scrollTo({ top: 0, left: 0, behavior: 'instant' }); };
     if (reduced) return setTimeout(end, 350);
     ob.addEventListener('animationend', (e) => { if (e.target === ob) end(); });
-    setTimeout(end, fast ? 1600 : 3400);
+    setTimeout(end, fast ? 1600 : 4400);
   }
   function skip(e) {
     if (e.target && e.target.closest && e.target.closest('.ob-sound')) return; // the sound toggle is not a skip
     if (e.type === 'keydown' && ['Tab', 'Shift', 'Meta', 'Alt', 'Control'].includes(e.key)) return;
-    if (e.type === 'wheel' || (e.type === 'click' && e.target.closest && e.target.closest('.ob-skip'))) e.preventDefault();
+    const onSkip = e.type === 'click' && e.target.closest && e.target.closest('.ob-skip');
+    if (armed && !onSkip && e.type !== 'wheel' && e.key !== 'Escape') { // the browser held the sound back: the first touch turns it on instead of skipping
+      if (e.type === 'touchstart') return; // the click that follows does it
+      armed = false; e.preventDefault(); startAudio(); return;
+    }
+    if (e.type === 'wheel' || onSkip) e.preventDefault();
     reveal(true);
   }
 
@@ -217,7 +247,7 @@
     ob.hidden = false;
     const btn = ob.querySelector('.ob-skip'); if (btn) btn.focus({ preventScroll: true });
     size(); addEventListener('resize', size); enter('term'); draw(performance.now());
-    if (soundOn && !reduced) startAudio(); // allowed only where the browser already trusts this site with sound
+    if (soundOn && !reduced) { startAudio(); setTimeout(() => { if (!ok() && !done && soundOn) { armed = true; label(); } }, 350); } // on by default; where the browser holds it back (resume() then hangs rather than failing), the first touch starts it
 
     // the terminal types, then tears apart
     await wait((TERM_END + TERM_GLITCH) * 1000 + 40);
