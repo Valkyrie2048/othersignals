@@ -80,7 +80,13 @@ figcaption { font-size: .86rem; color: var(--muted); padding-top: .6em; }
 .more { display: grid; gap: 1rem; padding-bottom: 4.5rem; }
 .more a { display: grid; gap: .3em; padding: 1.1rem 1.2rem; border: 1px solid var(--line); text-decoration: none; }
 .more a:hover { border-color: rgba(242, 165, 74, .55); color: inherit; }
-.music { grid-column: 1 / -1; text-align: center; color: var(--muted); font-size: .92rem; letter-spacing: .08em; margin: 2.4rem 0 .2rem; }
+/* the music credit as a card of its own: the orchestra's name carries it, SoundCloud is the button */
+.music { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 1.5rem; padding: 1.4rem 1.5rem; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(20, 30, 58, .35), rgba(8, 13, 30, .5)); text-decoration: none; color: inherit; margin: .4rem 0 0; transition: border-color .2s; }
+.music .kicker { grid-column: 1; margin: 0 0 .35em; }
+.music strong { grid-column: 1; font-weight: 400; font-size: clamp(1.25rem, 2.4vw, 1.7rem); letter-spacing: .02em; }
+.music .btn { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+a.music:hover { border-color: rgba(242, 165, 74, .55); color: inherit; }
+@media (max-width: 640px) { .music { grid-template-columns: 1fr; } .music .btn { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 1rem; } }
 @media (min-width: 800px) { .entries { grid-template-columns: repeat(3, 1fr); } .more { grid-template-columns: 1fr 1fr; } }
 
 /* lists */
@@ -411,7 +417,11 @@ main > .band { max-width: none; padding-inline: 0; position: relative; min-heigh
 .home .aboard > .kicker::before, .home .season-head .kicker::before { content: ""; width: 1.6rem; height: 1px; background: var(--amber); }
 /* the lower half keeps the upper half's rhythm: the sections from the crew down were stacked at 4.5rem while the premise, the support and the band breathe at 7rem or more */
 .home { --gap-section: clamp(4.5rem, 9vw, 7rem); }
-.home .aboard, .home .cliprow, .home .season, .home .entries, .home .game, .home .more { padding-bottom: var(--gap-section); }
+.home .aboard, .home .cliprow, .home .season, .home .entries, .home .more { padding-bottom: var(--gap-section); }
+/* the Array and the Listening Station each get a card of their own, so they stand rather than float */
+.home .game { padding: clamp(1.2rem, 3.5vw, 2.2rem); margin-bottom: var(--gap-section); border: 1px solid var(--line); background: linear-gradient(180deg, rgba(20, 30, 58, .55), rgba(8, 13, 30, .7)); transition: border-color .2s; }
+.home .game:hover { border-color: rgba(242, 165, 74, .4); }
+.home .game .game-art { border-color: rgba(255, 255, 255, .06); }
 .home .notify { margin-bottom: var(--gap-section); }
 .home .filetease { margin-block: 0 var(--gap-section); }
 
