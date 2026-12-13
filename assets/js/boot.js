@@ -84,16 +84,25 @@
     snow.width = 320; snow.height = Math.max(1, Math.round(320 * H / W));
     drawTitle();
   }
-  function drawTitle() { // OTHER SIGNALS exactly where the hero sets it: measured from the page underneath, so the wipe lands on itself
+  function drawTitle() { // the measured title when it can be drawn, else the centred one: the words must appear whatever the browser makes of the measurement
     title.width = W; title.height = H;
-    const c = title.getContext('2d'), h1 = document.querySelector('.hero h1 > span'), ring = h1 && h1.querySelector('.o-ring');
-    if (!h1 || !ring) return drawTitleCentred(c);
+    const c = title.getContext('2d');
+    try { drawTitleMeasured(c); } catch (e) { drawTitleCentred(c); return; }
+    if (!painted(c)) drawTitleCentred(c);
+  }
+  function painted(c) { // any opaque pixel in the middle band of the canvas means the title is there
+    try { const d = c.getImageData(0, Math.floor(H * 0.3), W, Math.max(1, Math.floor(H * 0.4))).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i] > 40) return true; } catch (e) { return true; }
+    return false;
+  }
+  function drawTitleMeasured(c) { // OTHER SIGNALS exactly where the hero sets it: measured from the page underneath, so the wipe lands on itself
+    const h1 = document.querySelector('.hero h1 > span'), ring = h1 && h1.querySelector('.o-ring');
+    if (!h1 || !ring) throw new Error('no hero');
     root.classList.add('ob-measure'); // the hero's entrance is paused at its first frame; measure it at rest
     const cs = getComputedStyle(h1), px = parseFloat(cs.fontSize), ls = parseFloat(cs.letterSpacing) || 0;
     const font = cs.fontWeight + ' ' + (px * dpr) + 'px ' + cs.fontFamily, color = cs.color, rr = ring.getBoundingClientRect(), words = [];
     h1.childNodes.forEach((n) => { if (n.nodeType === 3 && n.textContent.trim()) { const r = document.createRange(); r.selectNodeContents(n); words.push([n.textContent, r.getBoundingClientRect()]); } });
     root.classList.remove('ob-measure');
-    if (!rr.width || !words.length) return drawTitleCentred(c);
+    if (!rr.width || !words.length || words.some(([, r]) => !r.width)) throw new Error('no title box');
     c.clearRect(0, 0, W, H);
     // the ring, as the SVG draws it (viewBox 40: r 15.6, strokes 5.6 and 3.5, dot 1.7), with its drop-shadow glow
     const k = rr.width / 40 * dpr, cx = (rr.left + rr.width / 2) * dpr, cy = (rr.top + rr.height / 2) * dpr;
@@ -102,7 +111,7 @@
     c.lineWidth = 3.5 * k; c.strokeStyle = '#ffe7a6'; c.shadowBlur = 0; c.stroke();
     c.shadowColor = '#9fd0ff'; c.shadowBlur = 0.05 * px * dpr; c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, cy, 1.7 * k, 0, Math.PI * 2); c.fill(); c.restore();
     // the words at their own boxes; the baseline sits where line-height 1 puts it
-    c.font = font; c.fillStyle = color; c.textBaseline = 'alphabetic';
+    c.font = font; if (Math.abs(parseFloat(c.font) - px * dpr) > 1) c.font = cs.fontWeight + ' ' + (px * dpr) + 'px ' + SANS; c.fillStyle = color; c.textBaseline = 'alphabetic';
     const m = c.measureText('H'), A = m.fontBoundingBoxAscent, D = m.fontBoundingBoxDescent;
     const spaced = 'letterSpacing' in c; if (spaced) c.letterSpacing = (ls * dpr) + 'px';
     words.forEach(([txt, r]) => {
