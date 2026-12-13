@@ -447,6 +447,8 @@ main > .band { max-width: none; padding-inline: 0; position: relative; min-heigh
 /* footer */
 .site-foot { margin-top: 2rem; padding-top: 3.2rem; background: linear-gradient(transparent, rgba(10, 18, 38, .7)); }
 .foot-tag { color: var(--text); font-size: 1.05rem; letter-spacing: .06em; font-weight: 400; }
+.foot-desc { color: var(--text); font-size: 1.05rem; letter-spacing: .02em; max-width: 40em; line-height: 1.55; } /* the descriptor line holds the tagline's size: nothing under the wordmark is smaller than the line above it */
+.foot-desc { color: var(--text); font-size: 1.05rem; letter-spacing: .02em; max-width: 40em; line-height: 1.55; } /* the descriptor line holds the tagline's size: nothing under the wordmark is smaller than the line above it */
 
 /* scroll reveal */
 .js .reveal { opacity: 0; transform: translateY(22px); transition: opacity .8s ease, transform .8s cubic-bezier(.2, .7, .2, 1); transition-delay: var(--d, 0s); }
@@ -1197,6 +1199,65 @@ html:not(.js) .rm-standing, html:not(.js) .rm-vote, html:not(.js) .rm-notify { d
   .cr-roll .cr-go { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
   .cr-roll a { white-space: normal; }
 }
+
+/* INSTITUTION PAGES (the Survey, Marker Hill): the motto leads as a named plaque, the about text sits centred under it, every
+   node of the story strip stands on the baseline at one size, the insignia and patches sit on even grids, and the links at the
+   foot are panels rather than bare lists. Spacing between the sections matches the home page's rhythm. */
+.canon-entry .motto { margin: 2.8rem 0 3rem; padding: 3.2rem 1.5rem 3rem; gap: 1.1rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.canon-entry .motto .motto-mark { width: 48px; height: 48px; margin-bottom: .4rem; }
+.canon-entry .motto-label { margin: 0; color: var(--amber); font-size: .78rem; letter-spacing: .34em; text-transform: uppercase; }
+.canon-entry .motto blockquote { font-size: clamp(1.7rem, 4vw, 2.8rem); letter-spacing: .03em; line-height: 1.2; max-width: 20em; }
+.canon-entry .motto figcaption { font-size: .85rem; letter-spacing: .16em; margin-top: .3rem; }
+.canon-entry .about { max-width: 42em; margin: 0 auto 3rem; text-align: center; }
+.canon-entry .about p:first-child { font-size: 1.3rem; line-height: 1.5; }
+.canon-entry .about p:last-child { border-left: 0; border-top: 1px solid rgba(242, 165, 74, .45); padding: 1.3rem 0 0; margin: 1.8rem auto 0; max-width: 36em; }
+.canon-entry .about p:only-child { border: 0; padding: 0; margin: 0; }
+.canon-entry .glance { margin: 0 0 3.2rem; }
+.canon-entry .pillars { margin-bottom: 3rem; }
+.canon-entry .pillars li { padding: 1.5rem 1.5rem 1.4rem; }
+.canon-entry .pillars p { font-size: .97rem; line-height: 1.6; }
+/* the story strip: one node size, all centred on the line, room for the labels */
+.timeline.life { padding: .6rem 0 3.4rem; }
+.timeline.life .t-row { padding: 1.4rem 0; }
+.life-path { margin: 1.8rem 0 1rem; padding: 1.8rem 1.2rem 1.4rem; border: 1px solid var(--line); background: var(--deep); }
+.life-path ol { grid-template-columns: repeat(var(--n), minmax(86px, 1fr)); }
+.life-path .stops { align-items: start; }
+.life-path .stops::before { top: 32px; bottom: auto; }
+.life-path .stops a { grid-template-rows: 64px auto auto; row-gap: .5rem; align-items: center; }
+.life-path .patch { width: 64px; height: 64px; margin: 0; }
+.life-path .dot, .life-path .lock { width: 64px; height: 64px; margin: 0; border-radius: 50%; background: var(--ink); border: 1px solid rgba(116, 213, 230, .45); display: grid; place-items: center; box-sizing: border-box; }
+.life-path .dot::after { content: ""; width: 11px; height: 11px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px rgba(116, 213, 230, .7); }
+.life-path .is-untold .dot::after { background: var(--amber); box-shadow: 0 0 10px rgba(242, 165, 74, .7); }
+.life-path .lock .rings { width: 24px; height: 24px; }
+.life-path .post a::after { content: none; }
+.life-path a:hover .dot, .life-path a:hover .lock { border-color: var(--cyan); }
+.life-path .yr { height: auto; line-height: 1; margin: .2rem 0 0; font-size: .9rem; }
+.life-path .lbl { height: 2.4rem; font-size: .82rem; line-height: 1.3; padding: 0 .15rem; }
+.life-path .bands { margin-top: .9rem; }
+/* marks and patches: the insignia on a five-cell strip, the patches four to a row */
+.marks h2 { margin: 3.8rem 0 1.4rem; }
+.marks h3 { margin: 2.8rem 0 .7rem; }
+.marks .note { margin-bottom: 1.3rem; }
+.insignia-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.insignia-row li { background: var(--deep); padding: 1.5rem .6rem 1.3rem; gap: .8rem; }
+.insignia-row .insignia { width: 52px; height: 52px; }
+.patch-wall { gap: 1.2rem; grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 700px) { .patch-wall { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 960px) { .patch-wall { grid-template-columns: repeat(4, 1fr); } }
+.patch-wall li { padding: 1.8rem 1.2rem 1.4rem; gap: .6rem; }
+.patch-wall .patch { width: clamp(130px, 14vw, 170px); height: auto; aspect-ratio: 1; }
+.dl-all { margin-top: 2rem; }
+.canon-entry .archive-photo { margin: 3.6rem 0 1rem; }
+/* the foot of the entry: related entries and appearances as panels */
+.canon-entry .entry-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.5rem; margin-top: 3.4rem; padding: 0 0 4.5rem; }
+.canon-entry .entry-links > section { border: 1px solid var(--line); background: var(--deep); padding: 1.4rem 1.5rem 1.6rem; }
+.canon-entry .entry-links h2 { margin: 0 0 .6rem; }
+.canon-entry .entry-links .links { list-style: none; margin: 0; padding: 0; columns: auto; }
+.canon-entry .entry-links .links li { padding: 0; border-bottom: 1px solid var(--line); }
+.canon-entry .entry-links .links li:last-child { border-bottom: 0; }
+.canon-entry .entry-links .links a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .85em .1em; text-decoration: none; }
+.canon-entry .entry-links .links a::after { content: "\203A"; color: var(--muted); font-size: 1.2em; line-height: 1; }
+.canon-entry .entry-links .links a:hover { color: var(--amber); }
 
 /* BOOT: an incoming transmission on arrival at the home page (assets/js/boot.js), shaped on the Transmission teaser; every scene is drawn on the canvas and run through the teaser's glitch.
    The inline <head> script sets html.boot before first paint, so the overlay is up before the hero can flash; boot.js runs it, then wipes it. */
