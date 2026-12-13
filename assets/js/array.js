@@ -43,6 +43,10 @@
       const H = 22, font = 'bold 19px ' + MONO, c = document.createElement('canvas'); let g = c.getContext('2d');
       g.font = font; const W = Math.ceil(g.measureText(txt).width) + 16; c.width = W; c.height = H;
       g = c.getContext('2d'); g.font = font; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(txt, 8, H / 2 + 1);
+      return paint(c);
+    }
+  function paint(c) { // anything drawn on a canvas, sent one column at a time
+      const W = c.width, H = c.height, g = c.getContext('2d');
       const px = g.getImageData(0, 0, W, H).data, dt = 0.038, n = Math.floor(dt * SR), b = buf(W * dt + 2.4);
       for (let y = 0; y < H; y++) {
         const w = 2 * Math.PI * FALL_HZ * (0.85 - y / (H - 1) * 0.43) ** (1 / FALL_POW) / SR; // spaced so the rows land evenly on the waterfall
@@ -108,6 +112,60 @@
       }
       return norm(b);
     },
+    time() { // one tick a second, a long tone every ten
+      const b = buf(10);
+      for (let k = 0; k < 10; k++) { if (k) tone(b, k, 0.012, 1000); else tone(b, 0, 0.6, 1000, 0.8); }
+      return norm(b, 0.7);
+    },
+    whistlers() { // lightning, stretched into falling notes
+      const b = buf(13), r = seeded(21);
+      for (const t0 of [0.4, 2.9, 3.5, 6.8, 9.1, 9.5, 10.2]) {
+        const i0 = Math.floor(t0 * SR), d = 0.9 + r() * 0.9, n = Math.floor(d * SR), top = 4200 + r() * 1200, a = 0.5 + r() * 0.5; let ph = 0;
+        for (let i = 0; i < 0.004 * SR; i++) b[i0 + i] += (r() * 2 - 1) * 0.5 * a; // the stroke itself
+        for (let i = 0; i < n && i0 + i < b.length; i++) {
+          const x = i / n; ph += (500 + (top - 500) * Math.exp(-x * 3.2)) / SR;
+          b[i0 + i] += Math.sin(2 * Math.PI * ph) * a * Math.min(1, x * 30) * (1 - x) ** 1.5;
+        }
+      }
+      return norm(b, 0.7);
+    },
+    picture() { // the test card: a ringed world, three stars and corner marks
+      const W = 150, H = 32, c = document.createElement('canvas'); c.width = W; c.height = H;
+      const g = c.getContext('2d'); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 2;
+      for (const [x, y] of [[4, 2], [W - 12, 2], [4, H - 4], [W - 12, H - 4]]) g.fillRect(x, y, 8, 2);
+      g.save(); g.translate(W / 2, H / 2); g.scale(0.68, 1); // a column is wider than a row on the waterfall
+      g.beginPath(); g.arc(0, 0, 9, 0, 7); g.stroke();
+      g.rotate(-0.3); g.beginPath(); g.ellipse(0, 0, 22, 4.5, 0, 0.35, Math.PI - 0.35); g.stroke();
+      g.beginPath(); g.ellipse(0, 0, 22, 4.5, 0, Math.PI + 0.9, Math.PI * 2 - 0.9); g.stroke(); g.restore();
+      for (const [x, y] of [[28, 8], [44, 23], [118, 7]]) g.fillRect(x, y, 3, 3);
+      const b = paint(c), out = buf(b.length / SR + 1.2); out.set(b); tone(out, b.length / SR - 2.2, 0.25, 1200, 0.25); return out;
+    },
+    storm() { // radio storms on a gas giant: slow swells of hiss
+      const L = 14, b = buf(L), r = seeded(17); let lp = 0, lp2 = 0;
+      const swell = [[0.5, 2.2, 1], [3.4, 1.4, 0.6], [5.6, 3, 0.9], [9.3, 1.1, 0.5], [10.8, 2.6, 1]];
+      for (let i = 0; i < b.length; i++) {
+        const t = i / SR; let env = 0.04;
+        for (const [a, d, v] of swell) if (t > a && t < a + d) env += v * Math.sin(Math.PI * (t - a) / d) ** 2 * (0.75 + 0.25 * Math.sin(t * 23));
+        const w = r() * 2 - 1; lp += 0.25 * (w - lp); lp2 += 0.02 * (w - lp2); b[i] = (lp - lp2) * env;
+      }
+      return norm(b, 0.75);
+    },
+    ranging() { // a sweep goes out; a moment later, fainter, it comes back
+      const L = 4, b = buf(L);
+      for (const [t0, a] of [[0.2, 1], [1.55, 0.28]]) {
+        const i0 = Math.floor(t0 * SR), n = Math.floor(0.45 * SR); let ph = 0;
+        for (let i = 0; i < n; i++) { const x = i / n; ph += (600 + 3000 * x) / SR; b[i0 + i] += Math.sin(2 * Math.PI * ph) * a * Math.min(1, x * 40, (1 - x) * 40); }
+      }
+      return norm(b, 0.7);
+    },
+    carrier() { // a bare carrier, wavering and fading; the loop closes on a whole number of cycles
+      const L = 8, b = buf(L);
+      for (let i = 0; i < b.length; i++) {
+        const t = i / SR, w = 2 * Math.PI * t / L;
+        b[i] = Math.sin(2 * Math.PI * 520 * t - 6 * L * Math.cos(w)) * (0.55 + 0.45 * Math.cos(w * 2 + 1));
+      }
+      return norm(b, 0.6);
+    },
     primes: () => pips([2, 3, 5, 7, 11], 440),
     answer: () => pips([13, 17, 19], 330, 495),
     breathing() {
@@ -137,6 +195,12 @@
     { id: 'answer', f: 1297.3, pol: 170, peak: .3, cls: 'Not in catalogue', name: '13, 17, 19', note: 'This channel was empty until you had logged the others. It carries on where the count stopped.', after: true },
     { id: 'unlisted', f: 1459.2, pol: 135, peak: .5, w: .25, cls: 'Unlisted', name: 'The class signal', note: 'Not in the catalogue. Every class at Marker Hill hides one signal on the band for the class after it. Read it on the waterfall.', hidden: true },
     { id: 'still', f: 1539.0, pol: 165, peak: .5, w: .25, cls: 'Unlisted', name: 'The standing signal', note: 'Not in the catalogue. The Survey has kept this one on the air longer than anyone can say why. Read it on the waterfall.', hidden: true },
+    { id: 'time', f: 1222.0, pol: 60, peak: .6, cls: 'Time service', name: 'The hour', note: 'The Survey’s time service. One tick a second and a long tone every ten, for every ship and station that keeps Survey time.' },
+    { id: 'whistlers', f: 1341.6, pol: null, peak: .45, w: .5, cls: 'Natural', name: 'Whistlers', note: 'Lightning on the far side of a world, drawn out into falling notes on the way here. The waterfall shows them falling.' },
+    { id: 'picture', f: 1396.8, pol: 30, peak: .45, cls: 'Picture', name: 'The test card', note: 'A picture, sent one line at a time. The same one every night, to prove the line is good. The ear hears a warble. The waterfall draws it.' },
+    { id: 'storm', f: 1498.3, pol: 145, peak: .4, cls: 'Natural', name: 'Storm surf', note: 'Radio storms on a gas giant, breaking like surf on a beach nobody will ever stand on.' },
+    { id: 'ranging', f: 1561.4, pol: 110, peak: .5, cls: 'Ranging', name: 'The long way round', note: 'The Survey measuring the distance to a far relay. The sweep goes out. A moment later, fainter, it comes back.' },
+    { id: 'carrier', f: 1661.7, pol: 75, peak: .3, cls: 'Carrier only', name: 'The old carrier', note: 'A bare carrier, wavering a little. Whatever it once carried stopped long ago, and nobody has switched it off.' },
   ];
   SIGNALS.forEach((s, i) => { s.no = 'LBA-' + String(i + 1).padStart(2, '0'); s.w = s.w || 0.35; });
   let logged = {};
@@ -237,6 +301,7 @@
     if (starting) return;
     if (!ctx) { starting = true; await start(); starting = false; }
     on = !on;
+    if (on && !near) { near = true; root.classList.add('zoom'); layout(); setTimeout(() => root.classList.remove('zoom'), 3200); }
     if (on) await ctx.resume();
     applyVol();
     root.querySelectorAll('.lba-lamp, .lba-power').forEach((b) => b.setAttribute('aria-pressed', on)); root.classList.toggle('on', on);
@@ -298,8 +363,8 @@
   const wf = document.createElement('canvas');
   function geom(f) {
     flat = f;
-    if (flat) { CW = 440; CH = 300; BAND = [74, 104]; MAIN = [118, 276]; PIP = { x: 22, y: 52, w: 13, h: 8, gap: 5 }; BARS = { x: 290, y: 54, w: 38, step: 44 }; }
-    else { CW = 880; CH = 250; BAND = [48, 84]; MAIN = [96, 226]; PIP = { x: 392, y: 22, w: 15, h: 8, gap: 6 }; BARS = { x: 670, y: 34, w: 58, step: 64 }; }
+    if (flat) { CW = 440; CH = 300; BAND = [74, 104]; MAIN = [118, 276]; PIP = { x: 22, y: 52, w: 9, h: 8, gap: 4 }; BARS = { x: 290, y: 54, w: 38, step: 44 }; }
+    else { CW = 880; CH = 250; BAND = [48, 84]; MAIN = [96, 226]; PIP = { x: 392, y: 22, w: 10, h: 8, gap: 4 }; BARS = { x: 670, y: 34, w: 58, step: 64 }; }
     KEYS = { view: [12, 178], rev: [CW - 268, CW - 150], speed: [CW - 138, CW - 12] }; WH = MAIN[1] - MAIN[0];
     wf.width = CW; wf.height = WH; el.scopeC.width = CW * 2; el.scopeC.height = CH * 2; shown = null;
   }
@@ -392,11 +457,12 @@
     el.scopeC.style.transform = homography(CW, CH, QUAD);
     if (face) face.style.transform = homography(400, 400, PAD);
   }
+  let near = false;
   function layout() {
     const narrow = root.clientWidth < 860; if (narrow !== flat) geom(narrow);
     if (flat) { el.plate.style.transform = ''; el.plate.style.clipPath = ''; el.scopeC.style.transform = ''; if (face) face.style.transform = ''; return; }
     project();
-    const W = el.room.clientWidth, wide = W >= 860, H = wide ? el.room.clientHeight : W * 0.625, fx = wide ? [230, 1380, 200, 800] : [395, 1165, 330, 800];
+    const W = el.room.clientWidth, wide = W >= 860, H = wide ? el.room.clientHeight : W * 0.625, fx = !near ? [0, IMG.w, 0, IMG.h] : wide ? [230, 1380, 200, 800] : [395, 1165, 330, 800]; // the whole room until the desk is woken, then the camera moves in
     const s = Math.max(Math.min(W / (fx[1] - fx[0]), H / (fx[3] - fx[2])), W / IMG.w, H / IMG.h);
     const tx = Math.min(0, Math.max(W - IMG.w * s, W / 2 - (fx[0] + fx[1]) / 2 * s)), ty = Math.min(0, Math.max(H - IMG.h * s, H / 2 - (fx[2] + fx[3]) / 2 * s));
     el.plate.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;

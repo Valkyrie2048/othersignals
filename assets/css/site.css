@@ -762,6 +762,8 @@ main > .support { position: relative; overflow: hidden; width: 100%; max-width: 
 .lba-plate { position: absolute; left: 0; top: 0; width: 1672px; height: 941px; transform-origin: 0 0; }
 .lba-plate img { display: block; width: 1672px; height: 941px; max-width: none; filter: brightness(.38) saturate(.7); transition: filter 1.8s ease; }
 .lba.on .lba-plate img { filter: none; }
+.lba.zoom .lba-plate { transition: transform 3s cubic-bezier(.5, 0, .15, 1); }
+@media (prefers-reduced-motion: reduce) { .lba.zoom .lba-plate { transition: none; } }
 #lba-scope { position: absolute; left: 0; top: 0; width: 880px; height: 250px; transform-origin: 0 0; mix-blend-mode: screen; filter: blur(.35px); cursor: ew-resize; touch-action: none; outline: none; }
 #lba-scope:focus-visible { outline: 2px solid rgba(242, 165, 74, .7); outline-offset: 6px; }
 .lba-hot { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
