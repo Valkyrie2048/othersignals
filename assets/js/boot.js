@@ -29,7 +29,7 @@
   const CYAN = '116,213,230', SANS = '"Avenir Next", Avenir, "Helvetica Neue", "Segoe UI", system-ui, sans-serif', MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
   const LINES = ['> INCOMING TRANSMISSION', '> ORIGIN .......... UNKNOWN', '> CARRIER ......... 1318.5 Hz', '> SIGNAL STRENGTH . ██████░░░░', '> DECODING'];
   const STARTS = [0.15, 0.6, 1.05, 1.5, 1.95], CPS = 36, TERM_END = 2.35, TERM_GLITCH = 0.35;
-  let phase = 'term', done = false, raf = 0, t0 = performance.now(), tune = 0, noise = 1, flare = 0, g = 0, W = 0, H = 0, dpr = 1, typed = 0, burstOn = false, armed = false; // armed: the browser held the sound back until a touch
+  let phase = 'term', done = false, raf = 0, t0 = performance.now(), tune = 0, noise = 1, flare = 0, g = 0, W = 0, H = 0, dpr = 1, typed = 0, burstOn = false, armed = false, held = false, heldT = 0, release = null; // armed: the browser held the sound back until a touch; held: the opening waits for one
 
   // ---------- sound: synthesised in the RX LOG's voice; nothing is loaded ----------
   const SNDKEY = 'os-rxlog-sound';
@@ -164,9 +164,12 @@
       const last = i === LINES.length - 1;
       if (last && n === txt.length) shown += '.'.repeat(Math.floor((s - STARTS[i] - txt.length / CPS) * 4) % 4);
       c.fillText(shown, x0, y);
-      if ((n < txt.length || last) && Math.floor(s * 3) % 2 === 0) c.fillRect(x0 + c.measureText(shown).width + 0.3 * px, y, 0.55 * px, px);
+      if ((n < txt.length || last) && Math.floor(performance.now() / 333) % 2 === 0) c.fillRect(x0 + c.measureText(shown).width + 0.3 * px, y, 0.55 * px, px);
       y += lh;
     });
+    if (held) { // waiting for the touch that lets the sound through
+      c.globalAlpha = 0.55 + 0.45 * Math.sin(performance.now() / 260); c.fillText(matchMedia('(hover: none)').matches ? '> TAP TO RECEIVE' : '> PRESS ANY KEY TO RECEIVE', x0, y + lh * 0.6); c.globalAlpha = 1;
+    }
     if (count > typed) { if (count - typed < 4) tone(1700 + rnd() * 500, { type: 'square', g: .018, a: .002, hold: .012, r: .03 }); typed = count; } // the key clicks
     c.shadowBlur = 0;
     const t = s * 1000, y0 = H * 0.66, amp = H * 0.07; c.lineWidth = dpr; c.strokeStyle = 'rgba(' + CYAN + ',.85)'; c.beginPath();
@@ -195,7 +198,7 @@
   }
   function draw(now) {
     if (done) return;
-    const t = now - t0, s = t / 1000 / SLOW; // s: scene seconds on the slowed clock
+    const t = held ? heldT : now - t0, s = t / 1000 / SLOW; // s: scene seconds on the slowed clock; frozen while held
     fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over'; fx.shadowBlur = 0; fx.fillStyle = '#04070d'; fx.fillRect(0, 0, W, H);
     if (phase === 'term') { drawTerminal(fx, s); g = s > TERM_END ? Math.min(1.2, (s - TERM_END) / TERM_GLITCH * 1.2) : 0; }
     else if (phase === 'tune' || phase === 'lock') { drawStars(fx, 0.9 * (1 - noise)); drawSnow(fx, t); drawReticle(fx, t); g = phase === 'tune' ? 0.3 * Math.exp(-s / 0.9) + 0.45 * Math.exp(-(((s - 0.75) / 0.09) ** 2)) + 0.3 * Math.exp(-(((s - 1.4) / 0.09) ** 2)) : 0; }
@@ -215,8 +218,16 @@
   const bar = (k) => '▮'.repeat(Math.round(k * 10)) + '▯'.repeat(10 - Math.round(k * 10));
   const enter = (p) => { ob.dataset.phase = phase = p; t0 = performance.now(); burstOn = false; sceneSound(); if (reduced) draw(t0); };
 
+  function hold() { // the opening waits on its first line for a touch, which lets the sound through; it gives up after a while and goes on in silence
+    return new Promise((res) => {
+      held = true; heldT = performance.now() - t0;
+      release = () => { if (!held) return; held = false; release = null; t0 = performance.now() - heldT; res(); };
+      setTimeout(release, 7000);
+    });
+  }
   function reveal(fast) {
     if (done) return; done = true;
+    if (release) release();
     cancelAnimationFrame(raf);
     ['click', 'keydown', 'wheel', 'touchstart'].forEach((ev) => window.removeEventListener(ev, skip, true));
     stopAudio(fast);
@@ -234,7 +245,7 @@
     const onSkip = e.type === 'click' && e.target.closest && e.target.closest('.ob-skip');
     if (armed && !onSkip && e.type !== 'wheel' && e.key !== 'Escape') { // the browser held the sound back: the first touch turns it on instead of skipping
       if (e.type === 'touchstart') return; // the click that follows does it
-      armed = false; e.preventDefault(); startAudio(); return;
+      armed = false; e.preventDefault(); startAudio(); if (release) release(); return;
     }
     if (e.type === 'wheel' || onSkip) e.preventDefault();
     reveal(true);
@@ -247,10 +258,16 @@
     ob.hidden = false;
     const btn = ob.querySelector('.ob-skip'); if (btn) btn.focus({ preventScroll: true });
     size(); addEventListener('resize', size); enter('term'); draw(performance.now());
-    if (soundOn && !reduced) { startAudio(); setTimeout(() => { if (!ok() && !done && soundOn) { armed = true; label(); } }, 350); } // on by default; where the browser holds it back (resume() then hangs rather than failing), the first touch starts it
+    // sound on by default; where the browser holds it back (resume() then hangs rather than failing), the opening holds on its first line for the touch that frees it
+    const termMs = (TERM_END + TERM_GLITCH) * 1000 + 40, firstLine = 900;
+    if (soundOn && !reduced) {
+      startAudio(); await wait(firstLine);
+      if (!ok() && !done && soundOn) { armed = true; label(); await hold(); }
+      if (done) return;
+      await wait(termMs - firstLine);
+    } else await wait(termMs);
 
     // the terminal types, then tears apart
-    await wait((TERM_END + TERM_GLITCH) * 1000 + 40);
     if (done) return;
     enter('tune'); status.textContent = 'SEARCHING';
     hiss({ g: .06, f: 300, to: 2400, glide: .9, q: .8, hold: .5, r: .6 });
