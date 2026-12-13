@@ -409,7 +409,11 @@ main > .band { max-width: none; padding-inline: 0; position: relative; min-heigh
 /* home section headings */
 .home .aboard > .kicker, .home .season-head .kicker { font-size: .86rem; letter-spacing: .26em; color: var(--text); display: flex; align-items: center; gap: .9em; }
 .home .aboard > .kicker::before, .home .season-head .kicker::before { content: ""; width: 1.6rem; height: 1px; background: var(--amber); }
-.home .aboard, .home .cliprow, .home .season, .home .entries { padding-bottom: 4.5rem; }
+/* the lower half keeps the upper half's rhythm: the sections from the crew down were stacked at 4.5rem while the premise, the support and the band breathe at 7rem or more */
+.home { --gap-section: clamp(4.5rem, 9vw, 7rem); }
+.home .aboard, .home .cliprow, .home .season, .home .entries, .home .game, .home .more { padding-bottom: var(--gap-section); }
+.home .notify { margin-bottom: var(--gap-section); }
+.home .filetease { margin-block: 0 var(--gap-section); }
 
 /* cards */
 .pairing a, .entry, .strip a, .cards .card, .x-grid > li { transition: border-color .25s ease, transform .25s ease, box-shadow .25s ease; }
