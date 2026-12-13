@@ -427,6 +427,7 @@ main > .band { max-width: none; padding-inline: 0; position: relative; min-heigh
 .home .game-text > p:not(.kicker) { font-size: 1.08rem; line-height: 1.6; max-width: 28em; }
 @media (min-width: 860px) { .home .game { grid-template-columns: 1.3fr 1fr; } .home .game.flip { grid-template-columns: 1fr 1.3fr; } }
 .home .notify { margin-bottom: var(--gap-section); }
+.home .next-trailer + .feature { padding-top: 2rem; } /* with the support block off the front page the two players meet here; the gap matches the rest */
 .home .filetease { margin-block: 0 var(--gap-section); }
 
 /* cards */
