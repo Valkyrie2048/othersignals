@@ -1,4 +1,4 @@
-// OTHER SIGNALS roadmap: vote for a project (one vote per item, toggled), the board, keep-me-posted.
+// OTHER SIGNALS roadmap: the voting board. One vote per project, toggled; the rows re-order by share as the tally comes in.
 // Rank and share are real. Raw counts appear only once the threshold is reached. No dependencies.
 (function () {
   var root = document.querySelector('.rm');
@@ -8,15 +8,9 @@
   var buttons = Array.prototype.slice.call(root.querySelectorAll('[data-vote]'));
   var ids = buttons.map(function (b) { return b.dataset.vote; });
   var totalEl = root.querySelector('[data-total]');
-  var rankList = root.querySelector('[data-rank]');
-  var lead = root.querySelector('[data-lead]');
-  var leadImg = lead && lead.querySelector('img');
-  var leadDefault = leadImg && { src: leadImg.src, srcset: leadImg.srcset, alt: leadImg.alt };
-  var leadTitle = root.querySelector('[data-lead-title]'), leadPct = root.querySelector('[data-lead-pct]');
-  var leadSub = root.querySelector('[data-lead-sub]'), leadLink = root.querySelector('[data-lead-link]');
-  var emptyLead = leadTitle ? leadTitle.textContent : '';
+  var list = root.querySelector('[data-rank]');
   var mineCount = root.querySelector('[data-mine-count]');
-  var mine = {}, busy = false, leadId = null;
+  var mine = {}, busy = false;
 
   // One anonymous id per browser. It is the only thing the board knows about you.
   var KEY = 'os-voter', voter = '';
@@ -28,33 +22,13 @@
 
   function pct(n, total) { return total ? Math.round(100 * n / total) : 0; }
 
-  function setLead(id, p, total) {
-    if (!lead) return;
-    var card = id && document.getElementById('rm-' + id);
-    var title = card && card.querySelector('h3');
-    leadTitle.textContent = title ? title.textContent : emptyLead;
-    leadPct.textContent = id ? p + '%' : '–';
-    leadSub.textContent = id ? 'of the vote' : '';
-    if (leadPct.parentNode) leadPct.parentNode.hidden = !id;
-    if (leadLink) { leadLink.hidden = !id; if (id) leadLink.href = '#rm-' + id; }
-    if (id === leadId || !leadImg) return;
-    leadId = id;
-    var pic = card && card.querySelector('.rm-pic');
-    var next = pic ? { src: pic.currentSrc || pic.src, srcset: pic.srcset, alt: pic.alt } : leadDefault;
-    leadImg.style.opacity = '0';
-    setTimeout(function () {
-      leadImg.srcset = next.srcset; leadImg.src = next.src; leadImg.alt = next.alt;
-      leadImg.style.opacity = '';
-    }, 250);
-  }
-
   function render(t) {
     // Share is taken over the projects on this page; votes for anything retired from it do not count.
     var items = t.items || {}, total = ids.reduce(function (s, id) { return s + (items[id] || 0); }, 0);
     root.classList.toggle('rm-quiet', !total);
     mine = {};
     (t.mine || []).forEach(function (id) { mine[id] = true; });
-    // Dense ranking: equal shares share a rank. Zero signals ranks last and shows no number.
+    // Dense ranking: equal shares share a rank. Zero votes ranks last and shows no number.
     var sorted = ids.slice().sort(function (a, b) { return (items[b] || 0) - (items[a] || 0); });
     var rank = {}, pos = 0, last = -1;
     sorted.forEach(function (id) {
@@ -64,24 +38,22 @@
     });
     ids.forEach(function (id) {
       var n = items[id] || 0, p = pct(n, total);
-      var nodes = root.querySelectorAll('[data-item="' + id + '"], [data-rank-item="' + id + '"]');
-      Array.prototype.forEach.call(nodes, function (el) {
-        var posEl = el.querySelector('[data-pos]'), pctEl = el.querySelector('[data-pct]'), bar = el.querySelector('.rm-share i');
-        if (posEl) posEl.textContent = rank[id] ? '#' + rank[id] : '–';
-        if (pctEl) pctEl.textContent = total ? p + '%' : '–';
-        if (bar) bar.style.width = p + '%';
-        el.classList.toggle('rm-top', rank[id] === 1 && n > 0);
-        el.classList.toggle('rm-mine', !!mine[id]);
-        el.classList.toggle('rm-ranked', rank[id] > 0);
-        el.classList.toggle('rm-r1', rank[id] === 1);
-        el.classList.toggle('rm-r2', rank[id] === 2);
-        el.classList.toggle('rm-r3', rank[id] === 3);
-      });
+      var el = root.querySelector('[data-item="' + id + '"]');
+      if (!el) return;
+      var posEl = el.querySelector('[data-pos]'), pctEl = el.querySelector('[data-pct]'), bar = el.querySelector('.rm-share i');
+      if (posEl) posEl.textContent = rank[id] ? '#' + rank[id] : '–';
+      if (pctEl) pctEl.textContent = total ? p + '%' : '–';
+      if (bar) bar.style.width = p + '%';
+      el.classList.toggle('rm-mine', !!mine[id]);
+      el.classList.toggle('rm-ranked', rank[id] > 0);
+      el.classList.toggle('rm-r1', rank[id] === 1);
+      el.classList.toggle('rm-r2', rank[id] === 2);
+      el.classList.toggle('rm-r3', rank[id] === 3);
     });
     buttons.forEach(function (b) {
       var on = !!mine[b.dataset.vote];
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.querySelector('.rm-label').textContent = on ? (b.dataset.on || 'Voted') : (b.dataset.off || 'Vote for this');
+      b.querySelector('.rm-label').textContent = on ? (b.dataset.on || 'Voted') : (b.dataset.off || 'Vote');
       b.title = on ? 'Click again to take your vote back' : '';
       b.disabled = false;
     });
@@ -90,16 +62,15 @@
       mineCount.hidden = !k;
       mineCount.textContent = k ? 'You have voted for ' + k + ' of ' + ids.length + ' projects. Your picks are marked.' : '';
     }
-    if (rankList) sorted.forEach(function (id) {
-      var li = rankList.querySelector('[data-rank-item="' + id + '"]');
-      if (li) rankList.appendChild(li);
+    // The leaders rise to the top; ties and the unvoted keep the Survey's order.
+    if (list) sorted.forEach(function (id) {
+      var li = list.querySelector('[data-item="' + id + '"]');
+      if (li) list.appendChild(li);
     });
-    var top = sorted[0];
-    setLead(items[top] ? top : null, pct(items[top] || 0, total), total);
     if (totalEl) {
-      if (!total) totalEl.textContent = 'The board opens in the Survey\'s own order. Votes move it.';
-      else if (total < threshold) totalEl.textContent = 'Ranked by share of all votes. Counts appear once ' + threshold + ' are in.';
-      else totalEl.textContent = total.toLocaleString() + ' votes from ' + (t.voters || 0).toLocaleString() + ' visitors, ranked by share.';
+      if (!total) totalEl.textContent = 'No votes on the board yet. The first vote sets the order.';
+      else if (total < threshold) totalEl.textContent = 'Live. Ranked by share of all votes; vote counts show once ' + threshold + ' are in.';
+      else totalEl.textContent = 'Live. ' + total.toLocaleString() + ' votes from ' + (t.voters || 0).toLocaleString() + ' visitors, ranked by share.';
     }
     root.classList.add('rm-live');
   }
