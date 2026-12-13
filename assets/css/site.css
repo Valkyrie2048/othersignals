@@ -997,7 +997,8 @@ body > .site-head, body > main, body > .site-foot { transition: transform 1.4s c
 
 
 
-/* ---- Roadmap: the voting board, one ranked list of full-width rows ------ */
+/* ---- Roadmap: the voting board, one ranked list of full-width rows. Labels keep the site's 15px floor. ------ */
+.skip-label { position: absolute; left: -999px; }
 .rm-share { display: block; height: 6px; background: rgba(150, 180, 225, .14); border-radius: 3px; overflow: hidden; }
 .rm-share i { display: block; height: 100%; width: 0; background: var(--cyan); border-radius: 3px; transition: width .8s cubic-bezier(.2, .7, .2, 1); }
 /* how it works */
@@ -1009,7 +1010,7 @@ body > .site-head, body > main, body > .site-foot { transition: transform 1.4s c
 /* the board head */
 .rm-board { margin: 0 0 3rem; }
 .rm-board-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: .6rem 2rem; padding-bottom: 1.2rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
-.rm-board-head .kicker { color: var(--amber); margin: 0 0 .5rem; }
+.rm-board-head .kicker { color: var(--amber); font-size: .9rem; margin: 0 0 .5rem; }
 .rm-board-head h2 { margin: 0; font-size: clamp(1.8rem, 3.5vw, 2.4rem); font-weight: 500; letter-spacing: -.01em; }
 .rm-board-sub { margin: .5rem 0 0; color: var(--muted); font-size: 1.08rem; line-height: 1.5; max-width: 34em; }
 .rm-total { margin: 0; font: 500 .95rem/1.5 var(--sans); color: var(--cyan); text-align: right; max-width: 22em; }
@@ -1028,7 +1029,7 @@ body > .site-head, body > main, body > .site-foot { transition: transform 1.4s c
 .rm-item:hover .rm-pic { transform: scale(1.04); }
 .rm-body { display: grid; gap: .35rem; min-width: 0; }
 .rm-meta { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0 0 .2rem; }
-.rm-tag, .rm-state, .rm-pick, .rm-yours { font: 600 .74rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; padding: .45em .6em; border: 1px solid currentColor; border-radius: 2px; color: var(--muted); }
+.rm-tag, .rm-state, .rm-pick, .rm-yours { font: 600 .9rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; padding: .45em .6em; border: 1px solid currentColor; border-radius: 2px; color: var(--muted); }
 .rm-pick { color: var(--amber); }
 .rm-yours { color: var(--cyan); display: none; }
 .rm-item.rm-mine .rm-yours { display: inline-block; }
@@ -1037,7 +1038,7 @@ body > .site-head, body > main, body > .site-foot { transition: transform 1.4s c
 .rm-stat { display: grid; gap: .55rem; }
 .rm-stat-n { display: flex; align-items: baseline; justify-content: flex-end; gap: .4rem; white-space: nowrap; }
 .rm-pct { font: 500 1.35rem/1 var(--sans); color: var(--text); font-variant-numeric: tabular-nums; }
-.rm-of { font: 500 .85rem/1 var(--sans); color: var(--muted); }
+.rm-of { font: 500 .9rem/1 var(--sans); color: var(--muted); }
 .rm-r1 .rm-pct { color: var(--amber); } .rm-r1 .rm-share i { background: var(--amber); }
 .rm-quiet .rm-stat { opacity: .5; } /* before the first vote there is no share to show */
 .rm-btn { min-height: 44px; padding: .45em 1.1em .45em .85em; gap: .55em; font-size: .95rem; border-color: rgba(242, 165, 74, .55); color: var(--text); white-space: nowrap; }
