@@ -51,6 +51,7 @@
   function render(t) {
     // Share is taken over the projects on this page; votes for anything retired from it do not count.
     var items = t.items || {}, total = ids.reduce(function (s, id) { return s + (items[id] || 0); }, 0);
+    root.classList.toggle('rm-quiet', !total);
     mine = {};
     (t.mine || []).forEach(function (id) { mine[id] = true; });
     // Dense ranking: equal shares share a rank. Zero signals ranks last and shows no number.
@@ -96,7 +97,7 @@
     var top = sorted[0];
     setLead(items[top] ? top : null, pct(items[top] || 0, total), total);
     if (totalEl) {
-      if (!total) totalEl.textContent = 'No votes yet. Yours would be the first.';
+      if (!total) totalEl.textContent = 'The board opens in the Survey\'s own order. Votes move it.';
       else if (total < threshold) totalEl.textContent = 'Ranked by share of all votes. Counts appear once ' + threshold + ' are in.';
       else totalEl.textContent = total.toLocaleString() + ' votes from ' + (t.voters || 0).toLocaleString() + ' visitors, ranked by share.';
     }
