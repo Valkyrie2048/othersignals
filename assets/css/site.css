@@ -81,12 +81,12 @@ figcaption { font-size: .86rem; color: var(--muted); padding-top: .6em; }
 .more a { display: grid; gap: .3em; padding: 1.1rem 1.2rem; border: 1px solid var(--line); text-decoration: none; }
 .more a:hover { border-color: rgba(242, 165, 74, .55); color: inherit; }
 /* the music credit as a card of its own: the orchestra's name carries it, SoundCloud is the button */
-.music { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 1.5rem; padding: 1.4rem 1.5rem; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(20, 30, 58, .35), rgba(8, 13, 30, .5)); text-decoration: none; color: inherit; margin: .4rem 0 0; transition: border-color .2s; }
-.music .kicker { grid-column: 1; margin: 0 0 .35em; }
-.music strong { grid-column: 1; font-weight: 400; font-size: clamp(1.25rem, 2.4vw, 1.7rem); letter-spacing: .02em; }
-.music .btn { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.more .music { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 1.5rem; padding: clamp(1.5rem, 3.5vw, 2.2rem) clamp(1.4rem, 3.5vw, 2.2rem); border: 1px solid var(--line); background: linear-gradient(180deg, rgba(20, 30, 58, .55), rgba(8, 13, 30, .7)); text-decoration: none; color: inherit; margin: 0 0 .4rem; transition: border-color .2s; }
+.more .music .kicker { grid-column: 1; margin: 0 0 .4em; }
+.more .music strong { grid-column: 1; font-weight: 400; font-size: clamp(1.4rem, 2.8vw, 2rem); letter-spacing: .04em; }
+.more .music .btn { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 a.music:hover { border-color: rgba(242, 165, 74, .55); color: inherit; }
-@media (max-width: 640px) { .music { grid-template-columns: 1fr; } .music .btn { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 1rem; } }
+@media (max-width: 640px) { .more .music { grid-template-columns: 1fr; } .more .music .btn { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 1rem; } }
 @media (min-width: 800px) { .entries { grid-template-columns: repeat(3, 1fr); } .more { grid-template-columns: 1fr 1fr; } }
 
 /* lists */
@@ -419,9 +419,12 @@ main > .band { max-width: none; padding-inline: 0; position: relative; min-heigh
 .home { --gap-section: clamp(4.5rem, 9vw, 7rem); }
 .home .aboard, .home .cliprow, .home .season, .home .entries, .home .more { padding-bottom: var(--gap-section); }
 /* the Array and the Listening Station each get a card of their own, so they stand rather than float */
-.home .game { padding: clamp(1.2rem, 3.5vw, 2.2rem); margin-bottom: var(--gap-section); border: 1px solid var(--line); background: linear-gradient(180deg, rgba(20, 30, 58, .55), rgba(8, 13, 30, .7)); transition: border-color .2s; }
+.home .game { padding: clamp(1.6rem, 4.5vw, 3.4rem); gap: clamp(1.6rem, 4vw, 3.4rem); margin-bottom: var(--gap-section); max-width: calc(var(--wrap, 1040px) - 2.5rem); /* the card's edge lines up with the other cards, inside the wrap's padding */ border: 1px solid var(--line); background: linear-gradient(180deg, rgba(20, 30, 58, .55), rgba(8, 13, 30, .7)); transition: border-color .2s; }
 .home .game:hover { border-color: rgba(242, 165, 74, .4); }
 .home .game .game-art { border-color: rgba(255, 255, 255, .06); }
+.home .game-text h2 { font-size: clamp(1.9rem, 4vw, 3rem); }
+.home .game-text > p:not(.kicker) { font-size: 1.08rem; line-height: 1.6; max-width: 28em; }
+@media (min-width: 860px) { .home .game { grid-template-columns: 1.3fr 1fr; } .home .game.flip { grid-template-columns: 1fr 1.3fr; } }
 .home .notify { margin-bottom: var(--gap-section); }
 .home .filetease { margin-block: 0 var(--gap-section); }
 

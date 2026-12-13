@@ -295,7 +295,7 @@
     // the title fights through the glitch until it holds
     await step(100, () => {
       enter('title'); ob.classList.add('ob-title');
-      hiss({ g: .3, a: .005, type: 'lowpass', f: 2200, to: 120, glide: .7, hold: .05, r: .7 }); tone(60, { g: .22, a: .005, to: 38, glide: .5, hold: .2, r: .5 });
+      hiss({ g: .13, a: .03, type: 'lowpass', f: 1600, to: 120, glide: .7, hold: .05, r: .8 }); tone(60, { g: .12, a: .03, to: 38, glide: .5, hold: .2, r: .6 }); // the impact under the title, kept soft so it does not startle
       if (chord) { chord.off(.8); chord = null; }
       if (ok()) { pad2 = sustain((G) => [110, 165, 220.5].map((f, i) => { const o = ac.createOscillator(); o.frequency.value = f; const gg = ac.createGain(); gg.gain.value = i ? .5 : 1; o.connect(gg); gg.connect(G); return o; })); setTimeout(() => pad2 && pad2.set(.05, 1.2), 1300 * SLOW); }
     });
