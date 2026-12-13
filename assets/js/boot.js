@@ -196,8 +196,8 @@
     if (level > 0.6 && rnd() < 0.5) { tx.drawImage(cv, 0, 0); const dy = Math.round((rnd() * 240 - 120) * dpr); ctx.drawImage(tmp, 0, dy); ctx.drawImage(tmp, 0, dy + (dy > 0 ? -H : H)); }
     ctx.globalAlpha = 0.02 + 0.07 * level; ctx.imageSmoothingEnabled = false; ctx.drawImage(snow, 0, 0, W, H); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true;
   }
-  function draw(now) {
-    if (done) return;
+  function draw(now) { if (done) return; try { drawFrame(now); } catch (e) { reveal(true); } } // a drawing error ends the boot at once: the page is underneath
+  function drawFrame(now) {
     const t = held ? heldT : now - t0, s = t / 1000 / SLOW; // s: scene seconds on the slowed clock; frozen while held
     fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over'; fx.shadowBlur = 0; fx.fillStyle = '#04070d'; fx.fillRect(0, 0, W, H);
     if (phase === 'term') { drawTerminal(fx, s); g = s > TERM_END ? Math.min(1.2, (s - TERM_END) / TERM_GLITCH * 1.2) : 0; }
@@ -301,5 +301,6 @@
     });
     await step(reduced ? 800 : 1950, () => reveal(false));
   }
-  run();
+  run().catch(() => reveal(true)); // and so does any error in the sequence
+  setTimeout(() => reveal(true), 40000); // whatever happens, the page is shown within forty seconds
 })();
