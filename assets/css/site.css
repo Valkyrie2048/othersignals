@@ -163,6 +163,22 @@ a.pair:hover { border-color: rgba(242, 165, 74, .55); color: inherit; }
 .card-text strong { font-size: 1.3rem; font-weight: 400; }
 .card-text > span:last-child { color: var(--muted); font-size: .94rem; }
 .card-gate { margin: 0; height: 100%; }
+/* Story & Canon index: one entry per row, the art at reading size, a rule between entries rather than boxes */
+.canon-rows { list-style: none; margin: 0 0 3.5rem; padding: 0; border-top: 1px solid var(--line); }
+.canon-rows > li { border-bottom: 1px solid var(--line); }
+.canon-rows > li[hidden] { display: none; }
+.row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.8rem; align-items: center; padding: 1.7rem 0; text-decoration: none; color: inherit; }
+.row-pic { display: block; overflow: hidden; background: var(--deep); }
+.row-pic img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: var(--pos, 50% 35%); transition: transform .6s ease; }
+.row:hover .row-pic img { transform: scale(1.03); }
+.row-pic.card-mark { aspect-ratio: 16 / 10; }
+.row-text { display: grid; gap: .5em; align-content: center; }
+.row-text .kicker { margin: 0; }
+.row-text strong { font-size: 1.7rem; font-weight: 400; line-height: 1.15; }
+.row-sum { color: var(--muted); font-size: 1rem; line-height: 1.55; max-width: 36em; }
+.row-meta { color: var(--muted); font-size: .82rem; letter-spacing: .06em; text-transform: uppercase; margin-top: .3em; }
+.row-gate { margin: 0; border: 0; padding: 1.2rem 0; }
+@media (max-width: 699px) { .row { grid-template-columns: 1fr; gap: 1rem; padding: 1.4rem 0; } .row-text strong { font-size: 1.4rem; } }
 .results { padding-bottom: 1.5rem; }
 .results li { padding: .9rem 0; border-bottom: 1px solid var(--line); }
 .results mark { background: rgba(242, 165, 74, .28); color: inherit; padding: 0 .1em; }
@@ -607,6 +623,7 @@ main > .band { max-width: none; padding-inline: 0; position: relative; min-heigh
 .pillars ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: 1fr; }
 @media (min-width: 640px) { .pillars ul { grid-template-columns: 1fr 1fr; } } @media (min-width: 1000px) { .pillars ul { grid-template-columns: repeat(3, 1fr); } }
 .pillars li { border: 1px solid var(--line); background: var(--deep); padding: 1.3rem 1.3rem 1.2rem; }
+.pillars .sec-lead { margin: -0.4rem 0 1.1rem; max-width: 44em; color: var(--muted); }
 .pillars svg { width: 40px; height: 40px; display: block; margin-bottom: .9rem; }
 .pillars h3 { margin: 0 0 .45rem; font-weight: 500; font-size: .88rem; letter-spacing: .14em; text-transform: uppercase; }
 .pillars p { margin: 0; color: var(--muted); font-size: .93rem; line-height: 1.55; } .pillars p a { color: var(--text); }

@@ -150,7 +150,7 @@
 
   // Scroll reveal
   if ('IntersectionObserver' in window) {
-    var targets = document.querySelectorAll('.home main > section:not(.hero), .cards > li, .ep-list > li, .gallery li, .mk');
+    var targets = document.querySelectorAll('.home main > section:not(.hero), .cards > li, .canon-rows > li, .ep-list > li, .gallery li, .mk');
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
