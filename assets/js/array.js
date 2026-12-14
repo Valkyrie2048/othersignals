@@ -299,9 +299,9 @@
 
   async function power() {
     if (starting) return;
+    approach();
     if (!ctx) { starting = true; await start(); starting = false; }
     on = !on;
-    if (on && !near) { near = true; root.classList.add('zoom'); layout(); setTimeout(() => root.classList.remove('zoom'), 3200); }
     if (on) await ctx.resume();
     applyVol();
     root.querySelectorAll('.lba-lamp, .lba-power').forEach((b) => b.setAttribute('aria-pressed', on)); root.classList.toggle('on', on);
@@ -457,7 +457,9 @@
     el.scopeC.style.transform = homography(CW, CH, QUAD);
     if (face) face.style.transform = homography(400, 400, PAD);
   }
-  let near = false;
+  let near = false; root.classList.add('far');
+  const wideEl = $('.lba-wide'), WIDE = { k: 0.19, x: 337, y: 466 };
+  function approach() { if (near) return; near = true; root.classList.add('zoom'); root.classList.remove('far'); layout(); setTimeout(() => root.classList.remove('zoom'), 5200); }
   function layout() {
     const narrow = root.clientWidth < 860; if (narrow !== flat) geom(narrow);
     if (flat) { el.plate.style.transform = ''; el.plate.style.clipPath = ''; el.scopeC.style.transform = ''; if (face) face.style.transform = ''; return; }
@@ -465,12 +467,22 @@
     const W = el.room.clientWidth, wide = W >= 860, H = wide ? el.room.clientHeight : W * 0.625, fx = !near ? [0, IMG.w, 0, IMG.h] : wide ? [230, 1380, 200, 800] : [395, 1165, 330, 800]; // the whole room until the desk is woken, then the camera moves in
     const s = Math.max(Math.min(W / (fx[1] - fx[0]), H / (fx[3] - fx[2])), W / IMG.w, H / IMG.h);
     const tx = Math.min(0, Math.max(W - IMG.w * s, W / 2 - (fx[0] + fx[1]) / 2 * s)), ty = Math.min(0, Math.max(H - IMG.h * s, H / 2 - (fx[2] + fx[3]) / 2 * s));
+    // Two photographs of the same receiver, treated as one camera move: WIDE maps a point on the close photograph
+    // to where the same point sits in the wide one, so both layers travel together and can dissolve mid-move.
+    if (!near) {
+      const s0 = Math.max(W / IMG.w, H / IMG.h), x0 = (W - IMG.w * s0) / 2, y0 = (H - IMG.h * s0) / 2;
+      if (wideEl) wideEl.style.transform = `translate(${x0}px,${y0}px) scale(${s0})`;
+      el.plate.style.transform = `translate(${x0 + s0 * WIDE.x}px,${y0 + s0 * WIDE.y}px) scale(${s0 * WIDE.k})`; el.plate.style.clipPath = ''; return;
+    }
+    if (wideEl) wideEl.style.transform = `translate(${tx - s / WIDE.k * WIDE.x}px,${ty - s / WIDE.k * WIDE.y}px) scale(${s / WIDE.k})`;
     el.plate.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
     el.plate.style.clipPath = wide ? '' : `inset(0 0 ${Math.max(0, IMG.h - (H - ty) / s)}px 0)`;
   }
 
   // ---------- hands ----------
   root.querySelectorAll('.lba-lamp, .lba-power').forEach((b) => b.addEventListener('click', power));
+  const beginB = $('.lba-begin button'); if (beginB) beginB.addEventListener('click', () => { if (!on) power(); });
+  el.room.addEventListener('click', (e) => { if (!near && !flat && !on && !e.target.closest('.lba-lamp, canvas, button, input, a')) power(); }); // from across the room, anywhere wakes the desk
   const at = (e) => { const r = el.scopeC.getBoundingClientRect(), c = el.scopeC; return { x: e.offsetX * CW / c.clientWidth, y: e.offsetY * CH / c.clientHeight, k: CW / r.width }; };
   el.scopeC.addEventListener('pointerdown', (e) => {
     if (!on) { power(); return; }

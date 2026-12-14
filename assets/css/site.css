@@ -762,8 +762,20 @@ main > .support { position: relative; overflow: hidden; width: 100%; max-width: 
 .lba-plate { position: absolute; left: 0; top: 0; width: 1672px; height: 941px; transform-origin: 0 0; }
 .lba-plate img { display: block; width: 1672px; height: 941px; max-width: none; filter: brightness(.38) saturate(.7); transition: filter 1.8s ease; }
 .lba.on .lba-plate img { filter: none; }
-.lba.zoom .lba-plate { transition: transform 3s cubic-bezier(.5, 0, .15, 1); }
-@media (prefers-reduced-motion: reduce) { .lba.zoom .lba-plate { transition: none; } }
+.lba-wide { position: absolute; left: 0; top: 0; width: 1672px; height: 941px; max-width: none; transform-origin: 0 0; opacity: 0; pointer-events: none; }
+.lba.far .lba-wide { opacity: 1; } .lba.far .lba-plate { opacity: 0; } .lba.far .lba-room { cursor: pointer; }
+.lba.far .lba-cap { opacity: 0; } .lba-cap { transition: opacity 1.2s ease 3s; }
+@property --lba-m { syntax: '<percentage>'; inherits: false; initial-value: 400%; }
+.lba-plate { -webkit-mask-image: radial-gradient(ellipse 50% 50% at 45% 51%, #000 calc(var(--lba-m) * .4), transparent var(--lba-m)); mask-image: radial-gradient(ellipse 50% 50% at 45% 51%, #000 calc(var(--lba-m) * .4), transparent var(--lba-m)); }
+.lba.far .lba-plate { --lba-m: 90%; }
+.lba.zoom .lba-plate { transition: transform 4.8s cubic-bezier(.7, 0, .2, 1), opacity 1.2s linear 1.2s, --lba-m 2.2s ease-in 2.4s; }
+.lba.zoom .lba-wide { transition: transform 4.8s cubic-bezier(.7, 0, .2, 1), opacity .6s linear 4.2s; }
+.lba-begin { position: absolute; left: 0; right: 0; bottom: clamp(2rem, 9vh, 5rem); text-align: center; opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s .6s; text-shadow: 0 2px 14px #000; }
+.lba.far .lba-begin { opacity: 1; visibility: visible; transition: opacity .6s ease; }
+.lba-begin button { font: inherit; font-size: .95rem; letter-spacing: .22em; text-transform: uppercase; color: #eafcff; padding: 1rem 2.2rem; border-radius: 999px; border: 1.5px solid #8fe6f2; background: rgba(8, 26, 34, .72); box-shadow: 0 0 22px rgba(120, 225, 240, .45), inset 0 0 14px rgba(120, 225, 240, .18); cursor: pointer; backdrop-filter: blur(6px); transition: background .2s, box-shadow .2s; }
+.lba-begin button:hover, .lba-begin button:focus-visible { background: rgba(20, 60, 72, .85); box-shadow: 0 0 34px rgba(120, 225, 240, .75), inset 0 0 14px rgba(120, 225, 240, .3); }
+.lba-begin p { margin: .8rem 0 0; font-size: .82rem; letter-spacing: .08em; opacity: .85; }
+@media (prefers-reduced-motion: reduce) { .lba.zoom .lba-plate, .lba.zoom .lba-wide { transition: none; } }
 #lba-scope { position: absolute; left: 0; top: 0; width: 880px; height: 250px; transform-origin: 0 0; mix-blend-mode: screen; filter: blur(.35px); cursor: ew-resize; touch-action: none; outline: none; }
 #lba-scope:focus-visible { outline: 2px solid rgba(242, 165, 74, .7); outline-offset: 6px; }
 .lba-hot { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
@@ -821,7 +833,8 @@ main > .support { position: relative; overflow: hidden; width: 100%; max-width: 
 @media (max-width: 859px) {
   /* Phones get their own instrument: a flat screen, a dial and proper buttons. No photograph. */
   .lba-room { height: auto; overflow: visible; display: flex; flex-direction: column; padding-bottom: 1.2rem; background: linear-gradient(180deg, #060a12, #020409); }
-  .lba-plate { order: 2; position: relative; width: auto; height: auto; margin: .7rem .75rem 0; padding: 10px; border-radius: 16px; background: linear-gradient(180deg, #2b3039, #15181e); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 12px 30px rgba(0, 0, 0, .6); transform: none !important; clip-path: none !important; }
+  .lba-plate { order: 2; position: relative; width: auto; height: auto; margin: .7rem .75rem 0; padding: 10px; border-radius: 16px; background: linear-gradient(180deg, #2b3039, #15181e); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 12px 30px rgba(0, 0, 0, .6); transform: none !important; clip-path: none !important; opacity: 1 !important; -webkit-mask-image: none; mask-image: none; }
+  .lba-wide, .lba-begin { display: none; } .lba.far .lba-cap { opacity: 1; }
   .lba-plate img, .lba-face, .lba-touch, .lba-shade { display: none; }
   #lba-scope { position: static; display: block; width: 100%; height: auto; transform: none !important; mix-blend-mode: normal; filter: none; border-radius: 8px; background: radial-gradient(120% 100% at 50% 0, #0a1c25, #03080c); box-shadow: inset 0 0 26px rgba(0, 0, 0, .9); }
   .lba-title { order: 1; position: relative; left: auto; top: auto; padding: .9rem 1rem 0; } .lba-title .kicker { font-size: .6rem; } .lba-title h1 { font-size: 1.1rem; }
@@ -1042,7 +1055,8 @@ body > .site-head, body > main, body > .site-foot { transition: transform 1.4s c
 .rm-pct { font: 500 1.35rem/1 var(--sans); color: var(--text); font-variant-numeric: tabular-nums; }
 .rm-of { font: 500 .9rem/1 var(--sans); color: var(--muted); }
 .rm-r1 .rm-pct { color: var(--amber); } .rm-r1 .rm-share i { background: var(--amber); }
-.rm-quiet .rm-stat { opacity: .5; } /* before the first vote there is no share to show */
+.rm-quiet .rm-stat { opacity: .5; }
+.rm-item:not(.rm-mine) .rm-meta { display: none; } /* before the first vote there is no share to show */
 .rm-btn { min-height: 44px; padding: .45em 1.1em .45em .85em; gap: .55em; font-size: .95rem; border-color: rgba(242, 165, 74, .55); color: var(--text); white-space: nowrap; }
 .rm-btn:hover { border-color: var(--amber); color: var(--amber); }
 .rm-btn .rings { width: 1.15em; height: 1.15em; stroke: currentColor; }
