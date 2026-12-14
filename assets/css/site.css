@@ -91,7 +91,7 @@ a.music:hover { border-color: rgba(242, 165, 74, .55); color: inherit; }
 @media (min-width: 800px) { .entries { grid-template-columns: repeat(3, 1fr); } .more { grid-template-columns: 1fr 1fr; } }
 
 /* lists */
-.ep-list { border-top: 1px solid var(--line); margin-bottom: 4rem; }
+.ep-list { margin-bottom: 4rem; } .ep-list > li:first-child { border-top: 1px solid var(--line); }
 .ep-list li { border-bottom: 1px solid var(--line); }
 .ep-list li > a, .ep-list.logs li { display: grid; grid-template-columns: 3rem 1fr; gap: .4rem 1rem; align-items: start; padding: 1.3rem .2rem; text-decoration: none; }
 .ep-list li > a:hover { color: inherit; background: var(--deep); }
