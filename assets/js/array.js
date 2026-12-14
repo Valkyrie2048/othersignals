@@ -256,7 +256,7 @@
   let cue = '';
   // The level: remembered between visits. M mutes; [ and ] step it.
   let vol = 0.75, muted = false;
-  try { const v = JSON.parse(localStorage.getItem('os-array-vol')); if (v) { vol = Math.min(1, Math.max(0, +v.vol || 0)); muted = !!v.muted; } } catch (e) {}
+  try { const v = JSON.parse(localStorage.getItem('os-array-vol')); if (v) { vol = Math.min(1, Math.max(0, +v.vol || 0)); if (vol < 0.05) vol = 0.75; } } catch (e) {} // the level is remembered, a mute is not: every visit starts with sound on
   const applyVol = () => {
     if (ctx && master) master.gain.setTargetAtTime(on && !muted ? vol : 0, ctx.currentTime, 0.08);
     const m = root.querySelector('.lba-mute'), r = root.querySelector('.lba-level');
