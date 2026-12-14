@@ -725,16 +725,6 @@ main > .band { max-width: none; padding-inline: 0; position: relative; min-heigh
 .file.hollow .fhead { text-align: left; margin-bottom: clamp(2.5rem, 9vw, 5rem); }
 .clever { font-weight: 400; font-size: clamp(1.5rem, 5vw, 2.4rem); margin: 0 0 .5em; line-height: 1.25; }
 .clever.dim { color: var(--amber); font: .9rem var(--mono); letter-spacing: .2em; text-transform: uppercase; margin-top: 2rem; }
-.doorlog .dl-lede { color: var(--muted); margin: 1.4rem 0 0; }
-.dl-list { list-style: none; margin: 1.6rem 0 0; padding: 0; }
-.dl-list li { display: grid; grid-template-columns: 11.5rem 1fr; gap: .2rem 1.6rem; padding: 1rem 0; border-top: 1px solid var(--line); }
-.dl-list li:first-child { border-top: 0; padding-top: 0; }
-.dl-when { font-family: var(--mono); font-size: .85rem; letter-spacing: .04em; color: var(--muted); padding-top: .15rem; }
-.dl-who { font-family: var(--mono); font-size: .92rem; color: var(--amber); } .dl-k { display: block; font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin-bottom: .2rem; }
-.dl-note { grid-column: 2; margin: .3rem 0 0; line-height: 1.5; }
-.dl-you { background: linear-gradient(90deg, rgba(242, 165, 74, .09), transparent 70%); margin: 0 -.6rem; padding-left: .6rem !important; padding-right: .6rem !important; }
-.dl-you .dl-when { color: var(--amber); }
-@media (max-width: 639px) { .dl-list li { grid-template-columns: 1fr; } .dl-note { grid-column: 1; } }
 main > .support { position: relative; overflow: hidden; width: 100%; max-width: none; margin: 2rem 0 4rem; padding: clamp(3.5rem, 9vw, 7rem) 1.25rem clamp(3rem, 7vw, 5rem); border-block: 1px solid var(--line); background: #070b18; }
 .support-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .34; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 55%); mask-image: linear-gradient(90deg, transparent 0, #000 55%); }
 .support::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 11, 24, .2), rgba(7, 11, 24, .88)); pointer-events: none; }

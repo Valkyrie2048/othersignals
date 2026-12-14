@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
 Sitemap: https://www.theothersignals.com/sitemap.xml
-# The Open Files are restricted. Every attempt on the door is logged: /files/log/
