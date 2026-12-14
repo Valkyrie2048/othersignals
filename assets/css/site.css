@@ -1100,6 +1100,34 @@ body > .site-head, body > main, body > .site-foot { transition: transform 1.4s c
 .rm-notify input:focus { outline: none; border-color: var(--amber); }
 .rm-done { color: var(--cyan); font-family: var(--mono); font-size: .9rem; }
 html:not(.js) .rm-board, html:not(.js) .rm-notify { display: none; }
+
+/* Sign-up confirmation: the letter as a card. Modal on wide screens, sheet from the bottom on phones. */
+.rm-sheet { border: 0; padding: 0; background: transparent; color: var(--text); width: min(560px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: visible; }
+.rm-sheet::backdrop { background: rgba(5, 10, 23, .8); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.rm-sheet[open] { animation: rm-sheet-in .32s cubic-bezier(.2, .8, .2, 1); }
+@keyframes rm-sheet-in { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+.rm-card { position: relative; background: #0f1930; border: 1px solid #233251; border-radius: 16px; overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, .55); }
+.rm-card-brand { margin: 0; padding: 1.1rem 1.4rem; font-size: .8rem; font-weight: 600; letter-spacing: .34em; }
+.rm-card-brand .wordmark { font-size: inherit; }
+.rm-card-pic img { display: block; width: 100%; height: auto; max-height: 38vh; object-fit: cover; object-position: 50% 22%; }
+.rm-card-body { padding: 1.7rem 2.1rem 2.1rem; }
+.rm-card-body .kicker { color: var(--amber); margin: 0 0 .6rem; }
+.rm-card-body h2 { margin: 0 0 .7rem; font-weight: 400; font-size: clamp(1.5rem, 3.4vw, 1.75rem); color: #fff; }
+.rm-card-body p { margin: 0 0 .6rem; color: #cfd7e6; text-wrap: balance; }
+.rm-card-picks { list-style: none; margin: .9rem 0 0; padding: 0; }
+.rm-card-picks li { position: relative; padding: .3rem 0 .3rem 1.4rem; font-weight: 500; color: var(--text); }
+.rm-card-picks li::before { content: ""; position: absolute; left: 0; top: .78em; width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+.rm-card-cta { margin: 1.5rem 0 0 !important; }
+.rm-sheet-x { position: absolute; top: .75rem; right: .75rem; z-index: 1; width: 40px; height: 40px; border: 1px solid rgba(233, 237, 245, .25); border-radius: 50%; background: rgba(5, 10, 23, .55); color: var(--text); font: 300 1.6rem/1 var(--sans); cursor: pointer; }
+.rm-sheet-x:hover { border-color: var(--amber); color: var(--amber); }
+@media (max-width: 699px) {
+  .rm-sheet { width: 100vw; max-width: none; max-height: 92dvh; margin: auto 0 0; overflow: auto; }
+  .rm-sheet[open] { animation-name: rm-sheet-up; }
+  @keyframes rm-sheet-up { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+  .rm-card { border-radius: 18px 18px 0 0; border-bottom: 0; box-shadow: none; }
+  .rm-card-pic img { max-height: 38vh; }
+  .rm-card-body { padding: 1.4rem 1.3rem calc(1.6rem + env(safe-area-inset-bottom)); }
+}
 @media (prefers-reduced-motion: reduce) { .rm-share i, .rm-pic { transition: none; } }
 @media (max-width: 1000px) {
   .rm-item { grid-template-columns: 3rem 150px minmax(0, 1fr) auto; gap: .8rem 1.2rem; }

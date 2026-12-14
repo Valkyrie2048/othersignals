@@ -99,6 +99,24 @@
     });
   });
 
+  // The confirmation card: the same letter the email carries, shown in place. A modal on wide screens, a sheet from the bottom on phones.
+  var sheet = root.querySelector('[data-sheet]');
+  function openSheet() {
+    if (!sheet || !sheet.showModal) return;
+    var picks = [].slice.call(root.querySelectorAll('.rm-item.rm-mine h3')).map(function (h) { return h.textContent.trim(); });
+    var text = sheet.querySelector('[data-sheet-text]'), list = sheet.querySelector('[data-sheet-picks]');
+    text.textContent = picks.length ? text.getAttribute('data-full') : text.getAttribute('data-empty');
+    list.innerHTML = '';
+    picks.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; list.appendChild(li); });
+    list.hidden = !picks.length;
+    sheet.showModal();
+  }
+  if (sheet) {
+    sheet.querySelectorAll('[data-sheet-close]').forEach(function (b) { b.addEventListener('click', function () { sheet.close(); }); });
+    sheet.addEventListener('click', function (ev) { if (ev.target === sheet) sheet.close(); });
+    sheet.addEventListener('close', function () { var done = root.querySelector('[data-done]'); if (done) { done.setAttribute('tabindex', '-1'); done.focus(); } });
+  }
+
   var form = root.querySelector('[data-notify]');
   if (form) form.addEventListener('submit', function (ev) {
     ev.preventDefault();
@@ -106,10 +124,13 @@
     if (!input.checkValidity()) { input.reportValidity(); return; }
     var btn = form.querySelector('button');
     btn.disabled = true;
-    call('/notify', { voter: voter, email: input.value }).then(function () {
+    var titles = {};
+    buttons.forEach(function (b) { var row = b.closest('[data-item]'); var h = row && row.querySelector('h3'); var id = b.getAttribute('data-vote'); if (id && h) titles[id] = h.textContent.trim(); });
+    call('/notify', { voter: voter, email: input.value, titles: titles }).then(function () {
       form.hidden = true;
       var done = root.querySelector('[data-done]');
       if (done) done.hidden = false;
+      openSheet();
     }).catch(function () { btn.disabled = false; btn.textContent = 'Try again'; });
   });
 
