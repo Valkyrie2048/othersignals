@@ -1084,7 +1084,7 @@ body > .site-head, body > main, body > .site-foot { transition: transform 1.4s c
 .rm-mine-count { margin: 1.2rem 0 0; font-size: 1rem; color: var(--cyan); }
 .rm-note { margin: 1rem 0 0; font-size: .98rem; color: var(--muted); max-width: 60em; }
 .rm-made { text-align: center; margin: 3.5rem auto 3rem; padding: 2.6rem 1.5rem 0; max-width: 46em; border-top: 1px solid var(--line); }
-.rm-made .kicker { color: var(--amber); margin: 0 0 .7rem; }
+.rm-made .kicker { color: var(--amber); margin: 0 auto .7rem; max-width: none; padding-left: .2em; }
 .rm-made h2 { font-weight: 400; font-size: clamp(1.6rem, 3vw, 2rem); margin: 0 0 .8rem; }
 .rm-made p { color: #cfd7e6; margin: 0 auto; max-width: 36em; }
 .rm-made-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .9rem; margin: 1.6rem auto 0 !important; }
