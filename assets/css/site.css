@@ -337,28 +337,14 @@ a.pair:hover { border-color: rgba(242, 165, 74, .55); color: inherit; }
 }
 .ep-list.art li > a:hover .ep-thumb img { border-color: rgba(242, 165, 74, .55); }
 @media (min-width: 1000px) { .ep-list.art li > a { grid-template-columns: 24rem 3.5rem 1fr auto; gap: .5rem 1.6rem; padding: 1.5rem .2rem; } }
-/* Watch: all nine episodes on one screen, as a grid. Nothing waits for a scroll. */
-.ep-list.art.ep-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; border-top: 0; }
-.ep-list.art.ep-grid li { border: 0; }
-.js .ep-list.art.ep-grid > li.reveal { opacity: 1; transform: none; }
-.ep-list.art.ep-grid li > a { position: relative; height: 100%; grid-template-columns: auto minmax(0, 1fr); gap: .1rem .6rem; align-content: start; padding: 0 0 .7rem; border: 1px solid var(--line); background: var(--deep); }
-.ep-list.art.ep-grid .ep-thumb { grid-column: 1 / -1; grid-row: 1; margin-bottom: .45rem; overflow: hidden; }
-.ep-list.art.ep-grid .ep-thumb img { border: 0; }
-.ep-list.art.ep-grid .num { grid-column: 1; grid-row: 2 / span 2; font-size: 1.15rem; padding-left: .7rem; }
-.ep-list.art.ep-grid .ep-text { grid-column: 2; grid-row: 2; padding-right: .7rem; }
-.ep-list.art.ep-grid .ep-text strong { display: block; font-size: .98rem; line-height: 1.25; }
-.ep-list.art.ep-grid .ep-text p { display: none; }
-.ep-list.art.ep-grid .state { grid-column: 2; grid-row: 3; font-size: .72rem; padding-top: 0; }
-@media (min-width: 700px) {
-  .ep-list.art.ep-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-  .ep-list.art.ep-grid li > a { gap: .1rem .8rem; padding-bottom: .85rem; }
-  .ep-list.art.ep-grid .num { font-size: 1.5rem; padding-left: .9rem; }
-  .ep-list.art.ep-grid .ep-text strong { font-size: 1.1rem; }
-}
-@media (hover: hover) and (min-width: 700px) {
-  .ep-list.art.ep-grid .ep-text p { display: flex; align-items: center; position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 16 / 9; margin: 0; padding: 1.2rem 1.4rem; max-width: none; background: rgba(4, 8, 16, .86); color: #e6ecf5; font-size: .95rem; line-height: 1.5; opacity: 0; transition: opacity .25s ease; }
-  .ep-list.art.ep-grid li > a:hover .ep-text p, .ep-list.art.ep-grid li > a:focus-visible .ep-text p { opacity: 1; }
-}
+/* Watch: every episode is there when the page opens. Nothing waits for a scroll. */
+.js .ep-list.art > li.reveal { opacity: 1; transform: none; }
+.ep-about { margin: 3rem 0; } .ep-about h2 { margin: 0 0 1rem; }
+.ep-about-body { display: grid; gap: 1.6rem; } .ep-about-body p { margin: 0 0 1em; max-width: 40em; color: #d3dbe8; font-size: 1.05rem; line-height: 1.65; }
+.ep-quote { margin: 0; padding: 1.2rem 1.4rem; border-left: 2px solid var(--amber); background: var(--deep); align-self: start; }
+.ep-quote p { margin: 0 0 .7em; font-size: 1.12rem; line-height: 1.45; color: #f1f4f9; } .ep-quote p:last-child { margin: 0; }
+.ep-quote span { display: block; font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; color: var(--cyan); margin-bottom: .15em; }
+@media (min-width: 900px) { .ep-about-body { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 3rem; } }
 .strip.eps a { padding: 0 0 1rem; min-height: 0; }
 .strip.eps img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .strip.eps a > :not(img) { padding-inline: 1rem; }
