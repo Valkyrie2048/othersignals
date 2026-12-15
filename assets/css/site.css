@@ -6,7 +6,7 @@
   --wrap: 1280px;
 }
 * { box-sizing: border-box; }
-html { background: var(--ink); color-scheme: dark; scroll-behavior: smooth; font-size: 17px; } /* every rem-sized label, heading and control scales from here */
+html { background: var(--ink); color-scheme: dark; scroll-behavior: smooth; font-size: 17px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* every rem-sized label, heading and control scales from here */
 body { margin: 0; font: 400 18.5px/1.6 var(--sans); color: var(--text); background: var(--ink) radial-gradient(1200px 700px at 85% -10%, rgba(36, 58, 110, .28), transparent 70%) no-repeat, var(--ink) radial-gradient(900px 600px at -10% 110%, rgba(242, 165, 74, .05), transparent 70%) no-repeat; background-attachment: fixed; -webkit-font-smoothing: antialiased; }
 img, video { display: block; max-width: 100%; height: auto; }
 a { color: inherit; text-decoration-color: rgba(242, 165, 74, .6); text-underline-offset: .2em; }
@@ -292,6 +292,7 @@ a.pair:hover { border-color: rgba(242, 165, 74, .55); color: inherit; }
 .gallery figcaption { padding: .55em .8em .7em; font-size: .88rem; color: var(--muted); }
 .gallery .spoiler { margin: 0; border: 0; height: 100%; }
 .x-grid.tall img { aspect-ratio: 4 / 5; object-fit: contain; background: #20213a; }
+.x-grid > li.wide { grid-column: 1 / -1; } .x-grid.tall > li.wide img { aspect-ratio: auto; }
 @media (max-width: 699px) { .x-grid.tall { grid-template-columns: 1fr 1fr; gap: .7rem; } .x-grid.tall .x-text { padding: .7rem .8rem; } }
 
 /* clips on home and episode pages */
@@ -1418,4 +1419,27 @@ img, video, svg, canvas { max-width: 100%; }
   .hero .tagline { font-size: 1rem; letter-spacing: .04em; }
   .hero .actions { flex-direction: column; }
   .hero .actions .btn { width: 100%; box-sizing: border-box; text-align: center; }
+}
+/* Narrow phones, second pass: an opaque header that nothing shows through, a shorter header, calmer letter-spacing so
+   labels stay on one line, and the home character cards stacked with the picture on top. */
+.site-head, .home .site-head.scrolled { background: rgb(5, 10, 23); }
+.home .site-head:not(.scrolled) { background: linear-gradient(rgba(5, 10, 23, .7), transparent); }
+@media (max-width: 559px) {
+  .pairing a { grid-template-columns: 1fr; }
+  .pairing img { height: auto; aspect-ratio: 16 / 10; object-position: 50% 22%; }
+  .pairing strong { letter-spacing: .08em; }
+  .pairing em { letter-spacing: .08em; }
+}
+@media (max-width: 420px) {
+  body { font-size: 17px; }
+  .site-head { padding: .45rem 1rem; }
+  .menu summary { font-size: .8rem; letter-spacing: .1em; padding: .4em .8em; }
+  .kicker { letter-spacing: .12em; }
+  .strip { grid-auto-columns: 78%; }
+  .strip .state, .strip.clips .state { letter-spacing: .06em; }
+}
+@media (max-width: 420px) {
+  .season-head { flex-wrap: wrap; row-gap: 0; }
+  .season-head .kicker { flex: 1 1 100%; margin-bottom: .3em; }
+  .season-head > a { margin-bottom: .2rem; }
 }
