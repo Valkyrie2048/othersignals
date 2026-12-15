@@ -1373,31 +1373,3 @@ html.boot .ob[hidden] { display: block; } /* on screen from the first paint, bef
 .ob-out::after { display: none; }
 @media (max-width: 640px) { .ob-live { right: auto; left: 1.2rem; top: 2.6rem; } .ob-sound { right: 4.6rem; } .ob-src { max-width: 55vw; white-space: normal; } }
 @media (prefers-reduced-motion: reduce) { .ob-out { opacity: 0; transition: opacity .3s ease; } }
-
-/* PHONE PASS (2026-12-14): nothing may push the page sideways, grids shrink instead of overflowing, and small controls get
-   thumb-sized targets and a 12px floor on their labels. */
-html, body { overflow-x: clip; max-width: 100%; }
-img, video, svg, canvas { max-width: 100%; }
-.x-grid, .patch-wall, .cards { min-width: 0; } .x-grid > *, .patch-wall > *, .cards > * { min-width: 0; }
-.cr-tier-grid { grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); }
-@media (max-width: 699px) {
-  .x-grid.tall, .x-grid.expr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .patch-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
-  .patch-wall li { padding: 1.2rem .7rem 1rem; }
-  .patch-wall .patch { width: min(100%, 130px); }
-  .patch-wall strong { letter-spacing: .08em; overflow-wrap: anywhere; }
-}
-@media (max-width: 640px) {
-  .ob-skip, .ob-sound { min-height: 44px; font-size: 12px; }
-  .cr-tier-card { padding: 1.6rem 1.2rem; }
-  .cr-roll a { min-height: 44px; }
-}
-@media (max-width: 859px) {
-  .lba-lamp { display: none; } /* the desk photo's lamp glow has nothing to sit on in the phone instrument */
-  .lba-keys button, .lba-jog span, .lba-angle span { font-size: 12px; }
-  .lba-title .kicker { font-size: .72rem; }
-  .lba-vol input[type=range] { min-height: 44px; }
-}
-@media (max-width: 400px) {
-  .lba-keys { grid-template-columns: 1fr 1fr; }
-}
