@@ -1443,3 +1443,40 @@ img, video, svg, canvas { max-width: 100%; }
   .season-head .kicker { flex: 1 1 100%; margin-bottom: .3em; }
   .season-head > a { margin-bottom: .2rem; }
 }
+/* QA pass (2026-12-15): single-column grids that sized to their contents now shrink to the screen; long labels and
+   figures fit narrow cards; the trailer slate's wordmark steps aside on phones. */
+.rm-notify, .entry-links, .unreleased { grid-template-columns: minmax(0, 1fr); }
+.canon-entry .entry-links { grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); }
+.rm-notify input, .rm-notify form > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.lba-cap span { font-size: 12px; }
+@media (max-width: 480px) {
+  .slate-mark { display: none; }
+  .unreleased { aspect-ratio: auto; min-height: 11rem; }
+}
+@media (max-width: 420px) {
+  .glance li { padding: 1.1rem .9rem; }
+  .glance strong { font-size: 1.3rem; overflow-wrap: normal; word-break: normal; }
+  .x-grid.tall .x-text .kicker, .x-grid.expr .x-text .kicker { font-size: .7rem; letter-spacing: .06em; }
+  .x-grid.tall .x-text h2, .x-grid.tall .x-text h3, .x-grid.expr .x-text h2, .x-grid.expr .x-text h3 { font-size: 1rem; overflow-wrap: anywhere; hyphens: auto; }
+  .x-grid.tall .x-text p, .x-grid.expr .x-text p { font-size: .88rem; }
+}
+/* Phones, pictures (2026-12-15): a wide picture squeezed into a thin side column loses most of what is in it. On phones
+   every picture-beside-text card puts the picture on top at its own wide shape, with the text full width beneath. */
+@media (max-width: 560px) {
+  .entry { grid-template-columns: 1fr; align-items: start; }
+  .entry img { aspect-ratio: 16 / 9; height: auto; }
+  .entry-text { padding: 1rem 1.1rem 1.2rem; }
+  .press-list li { grid-template-columns: 1fr; gap: .8rem; }
+  .press-list li img { width: 100%; height: auto; }
+  .ep-list.art li > a { grid-template-columns: 2.6rem 1fr; gap: .3rem .8rem; }
+  .ep-list.art .ep-thumb { grid-column: 1 / -1; grid-row: auto; margin-bottom: .5rem; }
+  .ep-list.art .num { grid-column: 1; }
+  .ep-list.art .ep-text { grid-column: 2; }
+  .ep-list.art .state { grid-column: 2; }
+}
+/* Phones, hero: the wide key art cannot show both Elana and the sky on a tall screen. Phones get the star and the
+   observatory as a band across the top that fades into the dark, and the text sits on clear sky. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .hero-art { height: 60%; object-position: 100% 50%; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+  .hero h1, .hero .kicker { text-shadow: 0 2px 18px rgba(5, 10, 23, .95), 0 0 4px rgba(5, 10, 23, .8); }
+}
