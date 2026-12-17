@@ -14,6 +14,9 @@
   }
   function view() {
     add('view', document.querySelector('[data-notfound]') ? 'not-found' : location.pathname);
+    // a tagged outreach link (?utm_source=instagram&utm_campaign=...) names its channel as link-<source>[-<campaign>]; it stands in for the referrer
+    var q = new URLSearchParams(location.search), us = q.get('utm_source'), uc = q.get('utm_campaign');
+    if (us) { add('from', 'link-' + us + (uc ? '-' + uc : '')); return; }
     try { var h = document.referrer && new URL(document.referrer).hostname.replace(/^www\./, ''); if (h && h !== 'theothersignals.com') add('from', h); } catch (e) {}
   }
   // links are preloaded before anyone clicks them; only a page that is really shown counts
