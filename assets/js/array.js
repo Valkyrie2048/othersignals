@@ -297,10 +297,11 @@
     }
   }
 
+  const tell = (k, i) => document.dispatchEvent(new CustomEvent('os-count', { detail: [k, i] })); // anonymous totals, see count.js
   async function power() {
     if (starting) return;
     approach();
-    if (!ctx) { starting = true; await start(); starting = false; }
+    if (!ctx) { tell('array', 'start'); starting = true; await start(); starting = false; }
     on = !on;
     if (on) await ctx.resume();
     applyVol();
@@ -336,7 +337,7 @@
       }
       if (ui.clarity > 0.86 && best.g) {
         if (!t0) t0 = performance.now(); hold = (performance.now() - t0) / 1000;
-        if (!logged[best.id] && hold > 2.5) { logged[best.id] = 1; try { localStorage.setItem(KEY, JSON.stringify(logged)); } catch (e) {} }
+        if (!logged[best.id] && hold > 2.5) { logged[best.id] = 1; tell('signal', best.id); try { localStorage.setItem(KEY, JSON.stringify(logged)); } catch (e) {} }
       } else { hold = 0; t0 = 0; }
       ui.got = ui.clarity > 0.86 && !!logged[best.id];
       ui.hold = ui.got ? 1 : Math.min(1, hold / 2.5);
