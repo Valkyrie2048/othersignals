@@ -11,6 +11,7 @@
   function add(k, i) {
     i = String(i).toLowerCase().replace(/[^a-z0-9\/._-]+/g, '-').slice(0, 80);
     if (i) try { fetch(api + '/count', { method: 'POST', body: JSON.stringify({ k: k, i: i }), keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(function () {}); } catch (e) {}
+    if (i && window.osGA) window.osGA(k, i); // the same event, to Google Analytics when it is on (assets/js/ga.js)
   }
   function view() {
     add('view', document.querySelector('[data-notfound]') ? 'not-found' : location.pathname);
